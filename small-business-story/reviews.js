@@ -1,0 +1,134 @@
+/*
+ * 손님 후기 입력창 (글 + 사진). render.js 다음에 불러옵니다.
+ * 사이 앱에 붙일 때는 아래 loadReviews() / submitReview() 두 함수만
+ * 앱 서버 호출로 바꾸면 나머지 화면 코드는 그대로 쓸 수 있습니다.
+ */
+(function () {
+  var c = window.STORE_CONTENT;
+  var cfg = c && c.reviewForm;
+  var sec = document.getElementById("reviews");
+  var list = document.getElementById("review-list");
+  if (!cfg || !cfg.enabled || !sec || !list) return;
+
+  var KEY = "store-story-reviews-v1:" + c.name;
+
+  // ── 저장소 (지금은 이 기기의 localStorage) ──
+  function loadReviews() {
+    try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
+  }
+  function submitReview(review) {
+    var all = loadReviews();
+    all.push(review);
+    try { localStorage.setItem(KEY, JSON.stringify(all)); return true; }
+    catch (e) { return false; } // 용량 초과 등
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function addToList(r) {
+    var q = el("blockquote", "review");
+    q.appendChild(el("p", null, "“" + r.text + "”"));
+    if (r.photos && r.photos.length) {
+      var ph = el("div", "review-photos");
+      r.photos.forEach(function (src) {
+        if (String(src).indexOf("data:image/") !== 0) return;
+        var img = el("img");
+        img.src = src;
+        img.alt = "손님이 올린 사진";
+        ph.appendChild(img);
+      });
+      q.appendChild(ph);
+    }
+    q.appendChild(el("cite", null, "— " + (r.author || "손님")));
+    list.appendChild(q);
+  }
+  loadReviews().forEach(addToList);
+
+  // 사진을 800px 이하 JPEG 로 줄여 data URL 로 만듭니다.
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      if (!/^image\//.test(file.type)) return reject(new Error("이미지 파일만 올릴 수 있습니다."));
+      var fr = new FileReader();
+      fr.onerror = reject;
+      fr.onload = function () {
+        var img = new Image();
+        img.onerror = reject;
+        img.onload = function () {
+          var s = Math.min(1, 800 / Math.max(img.width, img.height));
+          var cv = document.createElement("canvas");
+          cv.width = Math.round(img.width * s);
+          cv.height = Math.round(img.height * s);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          resolve(cv.toDataURL("image/jpeg", 0.8));
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  // ── 입력창 ──
+  var form = el("form", "review-form");
+  form.noValidate = true;
+  form.appendChild(el("h3", null, "후기 남기기"));
+
+  var nameWrap = el("label", null, "이름 또는 별명 (선택)");
+  var name = el("input");
+  name.type = "text"; name.id = "rv-name"; name.maxLength = 20; name.autocomplete = "nickname";
+  nameWrap.appendChild(name);
+  form.appendChild(nameWrap);
+
+  var textWrap = el("label", null, "후기");
+  var text = el("textarea");
+  text.id = "rv-text"; text.rows = 4; text.maxLength = cfg.maxLength || 500;
+  text.placeholder = "맛, 서비스, 분위기 등 편하게 남겨 주세요.";
+  textWrap.appendChild(text);
+  form.appendChild(textWrap);
+
+  var photoWrap = el("label", null, "사진 (최대 " + cfg.maxPhotos + "장, 선택)");
+  var file = el("input");
+  file.type = "file"; file.id = "rv-photo"; file.accept = "image/*"; file.multiple = true;
+  photoWrap.appendChild(file);
+  form.appendChild(photoWrap);
+
+  var thumbs = el("div", "review-photos");
+  form.appendChild(thumbs);
+  var picked = [];
+
+  file.addEventListener("change", function () {
+    var files = Array.prototype.slice.call(file.files, 0, cfg.maxPhotos);
+    Promise.all(files.map(shrink)).then(function (urls) {
+      picked = urls;
+      thumbs.textContent = "";
+      urls.forEach(function (u) { var i = el("img"); i.src = u; i.alt = "선택한 사진"; thumbs.appendChild(i); });
+      msg.textContent = "";
+    }).catch(function (e) { picked = []; thumbs.textContent = ""; msg.textContent = e.message || "사진을 읽지 못했습니다."; });
+  });
+
+  var btn = el("button", "btn", "후기 등록");
+  btn.type = "submit";
+  form.appendChild(btn);
+
+  var msg = el("p", "form-msg");
+  msg.setAttribute("role", "status");
+  form.appendChild(msg);
+  if (cfg.previewNote) form.appendChild(el("p", "muted", cfg.previewNote));
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var t = text.value.trim();
+    if (!t && !picked.length) { msg.textContent = "후기 글이나 사진 중 하나는 남겨 주세요."; return; }
+    var review = { text: t || "(사진 후기)", author: name.value.trim() || "손님", photos: picked, at: Date.now() };
+    if (!submitReview(review)) { msg.textContent = "저장하지 못했습니다. 사진을 줄여 다시 시도해 주세요."; return; }
+    addToList(review);
+    form.reset(); picked = []; thumbs.textContent = "";
+    msg.textContent = "후기를 남겨 주셔서 감사합니다.";
+  });
+
+  sec.appendChild(form);
+})();
