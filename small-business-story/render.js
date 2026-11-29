@@ -15,43 +15,42 @@
     a.href = href;
     return a;
   }
-  function section(title, id) {
-    var s = el("section", "sec");
-    if (id) s.id = id;
-    s.appendChild(el("h2", null, title));
-    root.appendChild(s);
-    return s;
-  }
 
   document.title = c.pageTitle + " | " + c.name;
   var L = c.location;
   var tel = L.phone ? "tel:" + L.phone.replace(/[^0-9]/g, "") : null;
 
-  // ── 맨 위: 사진 + 이름 + 바로가기 버튼 ──
+  // ── 맨 위: 사진 + 이름 ──
   var hero = el("header", "hero");
   if (c.heroImage) {
-    hero.classList.add("has-photo");
     hero.style.backgroundImage =
-      "linear-gradient(rgba(28,16,10,.5), rgba(28,16,10,.78)), url('" + c.heroImage + "')";
+      "linear-gradient(180deg, rgba(18,16,14,.55) 0%, rgba(18,16,14,.30) 38%, #12100e 100%), url('" + c.heroImage + "')";
   }
-  hero.appendChild(el("p", "hero-store", c.name));
-  hero.appendChild(el("h1", null, c.pageTitle));
-  hero.appendChild(el("p", "hero-tag", c.tagline));
-  var cta = el("div", "hero-cta");
-  if (tel) cta.appendChild(link("전화하기 " + L.phone, tel, "btn"));
+  var hw = el("div", "wrap hero-in");
+  hw.appendChild(el("p", "eyebrow", c.pageTitle));
+  hw.appendChild(el("h1", null, c.name));
+  hw.appendChild(el("p", "hero-tag", c.tagline));
+  var cta = el("div", "acts");
+  if (tel) cta.appendChild(link("전화하기", tel, "btn"));
   cta.appendChild(link("메뉴 보기", "#menu", "btn btn-ghost"));
-  hero.appendChild(cta);
+  hw.appendChild(cta);
+  hero.appendChild(hw);
   root.appendChild(hero);
 
-  // 바로가기
-  var nav = el("nav", "quick");
-  [["메뉴", "#menu"], ["질문", "#faq"], ["후기", "#reviews"], ["오시는 길", "#location"]].forEach(function (x) {
-    nav.appendChild(link(x[0], x[1]));
-  });
-  root.appendChild(nav);
+  var main = el("div", "wrap body");
+  root.appendChild(main);
 
-  // ── 이런 점이 좋아요 ──
-  var s1 = section("이런 점이 좋아요");
+  function section(eyebrow, title, id) {
+    var s = el("section", "sec");
+    if (id) s.id = id;
+    s.appendChild(el("p", "eyebrow", eyebrow));
+    s.appendChild(el("h2", null, title));
+    main.appendChild(s);
+    return s;
+  }
+
+  // ── 특징 ──
+  var s1 = section("Why us", "이런 점이 좋아요");
   var pts = el("ul", "points");
   c.highlights.forEach(function (h) {
     var li = el("li");
@@ -61,9 +60,9 @@
   });
   s1.appendChild(pts);
 
-  // ── 매장 소식 ──
+  // ── 소식 ──
   if (c.news && c.news.length) {
-    var sn = section("매장 소식");
+    var sn = section("News", "매장 소식");
     var nl = el("ul", "news");
     c.news.forEach(function (n) {
       var li = el("li");
@@ -76,20 +75,22 @@
   }
 
   // ── 메뉴 ──
-  var s2 = section("메뉴와 가격", "menu");
+  var s2 = section("Menu", "메뉴와 가격", "menu");
   function renderSet(sm) {
     s2.appendChild(el("h3", null, sm.title));
-    s2.appendChild(el("p", "muted", sm.note));
+    s2.appendChild(el("p", "note", sm.note));
     var sets = el("ul", "sets");
     sm.items.forEach(function (i) {
       var li = el("li");
       li.appendChild(el("span", "set-people", i.people));
       var mid = el("span", "set-main");
-      mid.appendChild(el("strong", null, i.weight));
-      mid.appendChild(el("small", null, i.real));
+      var top = el("span", "set-top");
+      top.appendChild(el("strong", null, i.weight));
+      top.appendChild(el("small", null, i.real));
+      mid.appendChild(top);
       mid.appendChild(el("em", null, i.service));
       li.appendChild(mid);
-      li.appendChild(el("span", "menu-price", i.price));
+      li.appendChild(el("span", "price", i.price));
       sets.appendChild(li);
     });
     s2.appendChild(sets);
@@ -98,7 +99,7 @@
     sm.services.forEach(function (x) {
       var p = el("p");
       p.appendChild(el("b", null, x.label));
-      p.appendChild(document.createTextNode(" " + x.value));
+      p.appendChild(document.createTextNode(x.value));
       sv.appendChild(p);
     });
     if (sm.caution) sv.appendChild(el("p", "caution", sm.caution));
@@ -122,18 +123,19 @@
     var ul = el("ul", "menu");
     sec.items.forEach(function (m) {
       var li = el("li");
-      var left = el("span", "menu-name", m.name);
-      if (m.detail) left.appendChild(el("small", null, " " + m.detail));
-      li.appendChild(left);
-      li.appendChild(el("span", "menu-price", m.price));
+      var nm = el("span", "menu-name", m.name);
+      if (m.detail) nm.appendChild(el("small", null, m.detail));
+      li.appendChild(nm);
+      li.appendChild(el("span", "leader"));
+      li.appendChild(el("span", "price", m.price));
       ul.appendChild(li);
     });
     s2.appendChild(ul);
   });
-  s2.appendChild(el("p", "muted", c.menuNote));
+  s2.appendChild(el("p", "note", c.menuNote));
 
-  // ── 자주 묻는 질문 (눌러서 펼치기) ──
-  var s3 = section("자주 묻는 질문", "faq");
+  // ── 질문 ──
+  var s3 = section("FAQ", "자주 묻는 질문", "faq");
   c.faq.forEach(function (f) {
     var d = el("details", "faq");
     d.appendChild(el("summary", null, f.q));
@@ -141,20 +143,20 @@
     s3.appendChild(d);
   });
 
-  // ── 손님 후기 (입력창은 reviews.js 가 채웁니다) ──
-  var s4 = section("손님 후기", "reviews");
+  // ── 후기 (입력창은 reviews.js 가 채웁니다) ──
+  var s4 = section("Reviews", "손님 후기", "reviews");
   var list = el("div", "review-list");
   list.id = "review-list";
   c.reviews.forEach(function (r) {
     var q = el("blockquote", "review");
-    q.appendChild(el("p", null, "“" + r.text + "”"));
-    if (r.author) q.appendChild(el("cite", null, "— " + r.author));
+    q.appendChild(el("p", null, r.text));
+    if (r.author) q.appendChild(el("cite", null, r.author));
     list.appendChild(q);
   });
   s4.appendChild(list);
 
   // ── 오시는 길 (맨 아래) ──
-  var s5 = section("오시는 길", "location");
+  var s5 = section("Location", "오시는 길", "location");
   var dl = el("dl", "info");
   [["주소", L.address], ["찾아오기", L.howto], ["영업시간", L.hours], ["이용", L.extra]].forEach(function (r) {
     if (!r[1]) return;
@@ -171,10 +173,11 @@
   var acts = el("div", "acts");
   if (tel) acts.appendChild(link("전화하기", tel, "btn"));
   if (L.mapUrl) {
-    var map = link("지도에서 보기", L.mapUrl, "btn btn-line");
+    var map = link("지도에서 보기", L.mapUrl, "btn btn-ghost");
     map.target = "_blank";
     map.rel = "noopener";
     acts.appendChild(map);
   }
   s5.appendChild(acts);
+  main.appendChild(el("p", "foot", c.name));
 })();
