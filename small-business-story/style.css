@@ -1,0 +1,47 @@
+/* 이 페이지만의 스타일입니다. 모든 규칙은 .story 안에서만 적용됩니다. */
+.story {
+  --bg: #fbf7f1; --card: #ffffff; --ink: #2b2420; --muted: #7a6d63;
+  --accent: #c2410c; --accent-soft: #fdeede; --line: #eadfd2; --hero: #2b1d16;
+  max-width: 720px; margin: 0 auto; padding: 0 16px 56px;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  color: var(--ink); line-height: 1.7; word-break: keep-all;
+}
+body { margin: 0; background: #fbf7f1; }
+.story * { box-sizing: border-box; }
+
+.story .hero {
+  margin: 0 -16px 24px; padding: 56px 24px 44px; text-align: center;
+  background: linear-gradient(160deg, #3b2418, var(--hero)); color: #fff;
+}
+.story .hero-store { margin: 0 0 8px; color: #f5b98a; font-size: .95rem; letter-spacing: .04em; }
+.story h1 { margin: 0; font-size: clamp(1.9rem, 7vw, 2.6rem); line-height: 1.25; }
+.story .hero-tag { margin: 14px 0 0; color: #f3e6da; }
+
+.story .intro { color: var(--muted); font-size: .95rem; }
+.story .notice { background: var(--accent-soft); border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 6px; }
+
+.story .sec { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin: 18px 0; }
+.story h2 { margin: 0 0 12px; font-size: 1.25rem; color: var(--accent); }
+.story h3 { margin: 18px 0 6px; font-size: 1rem; }
+.story p { margin: 0 0 10px; }
+.story .muted { color: var(--muted); font-size: .9rem; }
+
+.story .info { display: grid; grid-template-columns: 6em 1fr; gap: 8px 12px; margin: 14px 0 0; }
+.story .info dt { color: var(--muted); font-weight: 600; }
+.story .info dd { margin: 0; }
+.story a { color: var(--accent); }
+
+.story .menu { list-style: none; margin: 0; padding: 0; }
+.story .menu li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+.story .menu small { color: var(--muted); }
+.story .menu-price { font-weight: 700; white-space: nowrap; }
+
+.story .faq { border-top: 1px solid var(--line); padding: 4px 0; }
+.story .faq summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.story .faq p { color: #4a3f38; margin: 0 0 12px; }
+
+.story .review { margin: 0 0 12px; padding: 14px 16px; background: var(--accent-soft); border-radius: 10px; }
+.story .review p { margin: 0 0 6px; }
+.story .review cite { color: var(--muted); font-size: .88rem; font-style: normal; }
+
+.story .btn { display: inline-block; margin-top: 6px; padding: 10px 18px; background: var(--accent); color: #fff; border-radius: 999px; text-decoration: none; font-weight: 600; }
