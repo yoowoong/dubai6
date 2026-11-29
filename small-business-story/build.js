@@ -65,7 +65,7 @@ const restaurant = {
   description: c.summary,
   ...(url ? { url } : {}),
   telephone: telIntl,
-  image: [c.heroImage, ...c.menuSections.flatMap((s) => (s.photos || []).map((p) => p.src))].filter(Boolean).map(abs),
+  image: [c.heroImage, ...c.menuSections.flatMap((s) => (s.photos || []).map((p) => p.src)), ...((c.space && c.space.photos) || []).map((p) => p.src)].filter(Boolean).map(abs),
   servesCuisine: c.cuisine,
   keywords: c.keywords.join(", "),
   acceptsReservations: true,
@@ -84,12 +84,14 @@ const restaurant = {
   }],
   amenityFeature: [
     { "@type": "LocationFeatureSpecification", name: "예약 가능", value: true },
-    { "@type": "LocationFeatureSpecification", name: "주차 가능 (건물 옆 주차장)", value: true },
-    { "@type": "LocationFeatureSpecification", name: "포장 가능", value: true },
-    { "@type": "LocationFeatureSpecification", name: "유아의자", value: true },
-    { "@type": "LocationFeatureSpecification", name: "단체석 최대 45명", value: true },
+    { "@type": "LocationFeatureSpecification", name: "무료 주차 (건물 옆 주차장)", value: true },
+    { "@type": "LocationFeatureSpecification", name: "포장 가능 (30분 전 전화 주문)", value: true },
+    { "@type": "LocationFeatureSpecification", name: "아기의자 5개", value: true },
+    { "@type": "LocationFeatureSpecification", name: "룸·단체석 최대 45명", value: true },
+    { "@type": "LocationFeatureSpecification", name: "휠체어 이용 가능", value: true },
     { "@type": "LocationFeatureSpecification", name: "연중무휴", value: true },
   ],
+  hasMap: L.mapUrl,
   hasMenu: { "@type": "Menu", name: c.name + " 메뉴", hasMenuSection: menuSections },
   ...(links.length ? { sameAs: links.map((l) => l.url) } : {}),
 };
@@ -159,10 +161,22 @@ function menuHtml() {
   return h + `<p class="note">${esc(c.menuNote)}</p>`;
 }
 
-const faq = c.faq.map((f) => `<details class="faq"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("");
+const faqItem = (f) => `<details class="faq"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`;
+const faqGroups = [];
+c.faq.forEach((f) => {
+  const g = f.group || "";
+  let grp = faqGroups.find((x) => x.name === g);
+  if (!grp) faqGroups.push((grp = { name: g, items: [] }));
+  grp.items.push(f);
+});
+const faq = faqGroups.map((g) => `<div class="group">${g.name ? `<h3>${esc(g.name)}</h3>` : ""}${g.items.map(faqItem).join("")}</div>`).join("");
+
+const secretsHtml = `<dl class="secrets">${(c.secrets || []).map((x) => `<dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd>`).join("")}</dl>`;
+const spaceHtml = c.space ? `<p class="space-text">${esc(c.space.text)}</p><div class="gallery">${c.space.photos.map((p) =>
+  `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>` : "";
 
 const reviews = `<div class="review-list" id="review-list">${c.reviews.map((r) =>
-  `<blockquote class="review"><p>${esc(r.text)}</p>${r.author ? `<cite>${esc(r.author)}</cite>` : ""}</blockquote>`).join("")}</div>`;
+  `<blockquote class="review"><p>${esc(r.text)}</p><cite>${esc([r.author || "손님", r.date, r.visit].filter(Boolean).join(" · "))}</cite></blockquote>`).join("")}</div>`;
 
 const info = [["주소", L.address], ["찾아오기", L.howto], ["영업시간", L.hours], ["이용", L.extra]]
   .filter((r) => r[1]).map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")
@@ -213,11 +227,13 @@ ${JSON.stringify(graph, null, 2)}
     </div>
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
-    <a href="#highlights">특징</a><a href="#menu">메뉴</a><a href="#faq">질문</a><a href="#reviews">후기</a><a href="#location">오시는 길</a>
+    <a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#space">매장</a><a href="#faq">질문</a><a href="#reviews">후기</a><a href="#location">오시는 길</a>
   </div></nav>
 ${section("highlights", "Why us", "이런 점이 좋아요", S.highlights, points)}
+${c.secrets && c.secrets.length ? section("secrets", "Our craft", "맛의 비결", S.secrets, secretsHtml) : ""}
 ${news ? section("news", "News", "매장 소식", S.news, news) : ""}
 ${section("menu", "Menu", "메뉴와 가격", S.menu, menuHtml())}
+${c.space ? section("space", "Space", "매장 안내", S.space, spaceHtml) : ""}
 ${section("faq", "FAQ", "자주 묻는 질문", S.faq, faq)}
 ${section("reviews", "Reviews", "손님 후기", S.reviews, reviews)}
 ${section("location", "Location", "오시는 길", S.location, location)}
@@ -257,6 +273,12 @@ ${links.map((l) => `- ${l.label}: ${l.url}`).join("\n")}
 
 ## 매장 특징
 ${c.highlights.map((h) => `- ${h.title}: ${h.text}`).join("\n")}
+
+## 맛의 비결
+${(c.secrets || []).map((x) => `- ${x.label}: ${x.text}`).join("\n")}
+
+## 매장 안내
+${c.space ? c.space.text : ""}
 
 ## 메뉴와 가격
 ${menuTxt}

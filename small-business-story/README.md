@@ -18,6 +18,7 @@
 | `style.css` | 디자인 (색은 맨 위 변수) |
 | `reviews.js` | 손님 후기 입력창 (앱 연결 시 저장 함수 2개만 교체) |
 | `images/` | 사진 |
+| `review-request.md` | 지인·단골에게 보낼 후기 요청 글과 입력 방법 |
 
 화면 글, 구조화 데이터, llms.txt 가 모두 `content.js` 에서 나오므로 서로 어긋나지 않습니다.
 내용을 고칠 때는 `lastUpdated` 날짜도 같이 고쳐 주세요.
