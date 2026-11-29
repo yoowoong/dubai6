@@ -54,8 +54,21 @@
 
   // 메뉴
   var s2 = section("메뉴와 가격");
-  var sm = c.setMenu;
-  if (sm) {
+  c.menuSections.forEach(function (sec) {
+    if (sec.type === "set") return renderSet(sec);
+    s2.appendChild(el("h3", null, sec.group));
+    var ul = el("ul", "menu");
+    sec.items.forEach(function (m) {
+      var li = el("li");
+      var left = el("span", "menu-name", m.name);
+      if (m.detail) left.appendChild(el("small", null, " " + m.detail));
+      li.appendChild(left);
+      li.appendChild(el("span", "menu-price", m.price));
+      ul.appendChild(li);
+    });
+    s2.appendChild(ul);
+  });
+  function renderSet(sm) {
     s2.appendChild(el("h3", null, sm.title));
     s2.appendChild(el("p", "muted", sm.note));
     var sets = el("ul", "sets");
@@ -82,19 +95,6 @@
     if (sm.caution) sv.appendChild(el("p", "caution", sm.caution));
     s2.appendChild(sv);
   }
-  c.menu.forEach(function (g) {
-    s2.appendChild(el("h3", null, g.group));
-    var ul = el("ul", "menu");
-    g.items.forEach(function (m) {
-      var li = el("li");
-      var left = el("span", "menu-name", m.name);
-      if (m.detail) left.appendChild(el("small", null, " " + m.detail));
-      li.appendChild(left);
-      li.appendChild(el("span", "menu-price", m.price));
-      ul.appendChild(li);
-    });
-    s2.appendChild(ul);
-  });
   s2.appendChild(el("p", "muted", c.menuNote));
 
   // FAQ
