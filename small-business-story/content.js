@@ -33,7 +33,7 @@ window.STORE_CONTENT = {
     space: "테이블마다 불판이 있는 넓은 홀입니다.",
     menu: "단품과 셋트메뉴를 확인하세요.",
     faq: "방문 전 자주 물으시는 내용입니다.",
-    reviews: "다녀가신 분들의 이야기입니다.",
+    reviews: "",
     location: "찾아오시는 길과 영업 정보입니다.",
   },
   heroImage: "images/hero.jpg", // 맨 위 배경 사진 (없애려면 null)
@@ -251,6 +251,14 @@ window.STORE_CONTENT = {
   // 동의 확인 전이라 공개하지 않은 후기: 이전 소개 자료에 있던 문장. 동의를 받으면 위 reviews 로 옮깁니다.
   //   "큼지막한 장어를 눈앞에서 구워주시기 때문에 먹기 편하고 좋았어요. 올여름 유난히 더워 기력회복으로 이용하기 괜찮은 집입니다."
 
+
+  // 후기를 보고 남길 수 있는 곳. 실제 방문 후기는 이 플랫폼들에 쌓이고, 검색·AI도 이곳을 참고합니다.
+  reviewIntro: "다녀가신 분들의 후기는 아래에서 확인하고 남기실 수 있습니다. 방문하신 분의 솔직한 후기가 가장 큰 힘이 됩니다.",
+  reviewLinks: [
+    { label: "네이버에서 후기 보기 · 남기기", url: "https://m.place.naver.com/restaurant/1933970596/review/visitor" },
+    { label: "구글 지도에서 후기 보기", url: "https://www.google.com/maps?cid=6177284332793197714" },
+    { label: "카카오맵에서 후기 보기", url: "https://kko.to/Pczv4Xbtj0" },
+  ],
 
   // 손님이 직접 남기는 후기 입력창 설정
   reviewForm: {

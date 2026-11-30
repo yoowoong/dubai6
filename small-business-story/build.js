@@ -188,7 +188,11 @@ const secretsHtml = `<dl class="secrets">${(c.secrets || []).map((x) => `<dt>${e
 const spaceHtml = c.space ? `<p class="space-text">${esc(c.space.text)}</p><div class="gallery">${c.space.photos.map((p) =>
   `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>` : "";
 
-const reviews = `<div class="review-list" id="review-list">${c.reviews.map((r) =>
+const reviewLinks = (c.reviewLinks || []).length
+  ? `${c.reviewIntro ? `<p class="space-text">${esc(c.reviewIntro)}</p>` : ""}<div class="acts review-links">${c.reviewLinks.map((l) =>
+      `<a class="btn btn-ghost" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</div>`
+  : "";
+const reviews = reviewLinks + `<div class="review-list" id="review-list">${c.reviews.map((r) =>
   `<blockquote class="review"><p>${esc(r.text)}</p><cite>${esc([r.author || "손님", r.date, r.visit].filter(Boolean).join(" · "))}</cite></blockquote>`).join("")}</div>`;
 
 const info = [["주소", L.address], ["찾아오기", L.howto], ["영업시간", L.hours], ["개업", L.opened], ["이용", L.extra]]
@@ -201,7 +205,7 @@ const location = `${mapEmbed}<address><dl class="info">${info}</dl></address>
       <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a>${L.mapUrl ? `<a class="btn btn-ghost" href="${esc(L.mapUrl)}" target="_blank" rel="noopener">지도에서 보기</a>` : ""}</div>`;
 
 const S = c.sections || {};
-const showReviews = (c.reviews && c.reviews.length) || (c.reviewForm && c.reviewForm.enabled);
+const showReviews = (c.reviews && c.reviews.length) || (c.reviewForm && c.reviewForm.enabled) || (c.reviewLinks && c.reviewLinks.length);
 const title = `${c.pageTitle} | ${c.name}`;
 const ogImage = c.heroImage ? abs(c.heroImage) : "";
 
