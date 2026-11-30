@@ -1,0 +1,321 @@
+#!/usr/bin/env node
+/*
+ * content.js → 완성된 index.html + AI/검색용 파일을 만듭니다.
+ *   사용법:  node build.js
+ * 만들어지는 파일
+ *   index.html   글이 이미 들어 있는 페이지 (JavaScript 없이도 검색 로봇이 읽음)
+ *   llms.txt     AI 검색용 요약 문서
+ *   facts.json   매장 정보 JSON (같은 내용을 기계가 읽기 쉽게)
+ *   robots.txt   검색·AI 로봇 허용
+ *   sitemap.xml  siteUrl 이 있을 때만
+ * 화면 글, 구조화 데이터(JSON-LD), llms.txt 가 모두 content.js 한 곳에서 나오므로
+ * 서로 내용이 어긋나지 않습니다.
+ */
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const dir = __dirname;
+const sandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(dir, "content.js"), "utf8"), sandbox);
+const c = sandbox.window.STORE_CONTENT;
+const L = c.location;
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const won = (s) => String(s).replace(/[^0-9]/g, "");
+const tel = L.phone.replace(/[^0-9]/g, "");
+const telIntl = "+82-" + L.phone.replace(/^0/, "");
+const url = (c.siteUrl || "").trim();
+const desc = c.description || c.summary;
+const abs = (p) => (url ? new URL(p, url).href : p);
+const links = (c.links || []).filter((l) => l.url);
+
+// ───────── 구조화 데이터 (schema.org JSON-LD) ─────────
+const menuSections = [];
+const productOffers = [];
+c.menuSections.forEach((sec) => {
+  if (sec.schema === "product") {
+    sec.items.forEach((i) => productOffers.push({
+      "@type": "Offer",
+      price: won(i.price), priceCurrency: "KRW",
+      itemOffered: { "@type": "Product", name: i.name, ...(i.detail ? { description: i.detail } : {}) },
+    }));
+    return;
+  }
+  if (sec.type === "set") {
+    menuSections.push({
+      "@type": "MenuSection",
+      name: sec.title,
+      description: sec.note + " " + sec.caution,
+      hasMenuItem: sec.items.map((i) => ({
+        "@type": "MenuItem",
+        name: `${i.people} 셋트 ${i.weight}`,
+        description: `${i.real}. 서비스: ${i.service}`,
+        offers: { "@type": "Offer", price: won(i.price), priceCurrency: "KRW" },
+      })),
+    });
+  } else {
+    menuSections.push({
+      "@type": "MenuSection",
+      name: sec.group,
+      hasMenuItem: sec.items.map((i) => ({
+        "@type": "MenuItem",
+        name: i.name,
+        ...(i.detail ? { description: i.detail } : {}),
+        offers: { "@type": "Offer", price: won(i.price), priceCurrency: "KRW" },
+      })),
+    });
+  }
+});
+
+const restaurant = {
+  "@type": ["Restaurant", "LocalBusiness"],
+  "@id": (url || "#") + "#restaurant",
+  name: c.name,
+  description: desc,
+  ...(url ? { url } : {}),
+  telephone: telIntl,
+  image: [c.heroImage, ...c.menuSections.flatMap((s) => (s.photos || []).map((p) => p.src)), ...((c.space && c.space.photos) || []).map((p) => p.src)].filter(Boolean).map(abs),
+  servesCuisine: c.cuisine,
+  keywords: c.keywords.join(", "),
+  acceptsReservations: true,
+  ...(c.foundingDate ? { foundingDate: c.foundingDate } : {}),
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: L.street,
+    addressLocality: L.city,
+    addressRegion: L.region,
+    addressCountry: L.country,
+  },
+  ...(L.geo ? { geo: { "@type": "GeoCoordinates", latitude: L.geo.lat, longitude: L.geo.lng } } : {}),
+  openingHoursSpecification: [{
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    opens: L.openTime, closes: L.closeTime,
+  }],
+  amenityFeature: [
+    { "@type": "LocationFeatureSpecification", name: "예약 가능", value: true },
+    { "@type": "LocationFeatureSpecification", name: "무료 주차 (건물 옆 주차장)", value: true },
+    { "@type": "LocationFeatureSpecification", name: "포장 가능 (30분 전 전화 주문)", value: true },
+    { "@type": "LocationFeatureSpecification", name: "아기의자 5개", value: true },
+    { "@type": "LocationFeatureSpecification", name: "대형룸 45인석", value: true },
+    { "@type": "LocationFeatureSpecification", name: "홀 88인석", value: true },
+    { "@type": "LocationFeatureSpecification", name: "휠체어 이용 가능", value: true },
+    { "@type": "LocationFeatureSpecification", name: "연중무휴", value: true },
+  ],
+  hasMap: L.mapUrl,
+  ...(productOffers.length ? { makesOffer: productOffers } : {}),
+  hasMenu: { "@type": "Menu", name: c.name + " 메뉴", hasMenuSection: menuSections },
+  ...(links.length ? { sameAs: links.map((l) => l.url) } : {}),
+};
+const graph = {
+  "@context": "https://schema.org",
+  "@graph": [
+    restaurant,
+    {
+      "@type": "WebPage",
+      name: `${c.pageTitle} | ${c.name}`,
+      description: desc,
+      inLanguage: "ko-KR",
+      dateModified: c.lastUpdated,
+      about: { "@id": restaurant["@id"] },
+      ...(url ? { url } : {}),
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: c.faq.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ],
+};
+
+// ───────── HTML 조각 ─────────
+const section = (id, eyebrow, title, lede, inner) => `
+  <section class="sec" id="${id}" aria-labelledby="${id}-t">
+    <div class="wrap">
+      <p class="eyebrow">${esc(eyebrow)}</p>
+      <h2 id="${id}-t">${esc(title)}</h2>
+      ${lede ? `<p class="lede">${esc(lede)}</p>` : ""}
+      ${inner}
+    </div>
+  </section>`;
+
+const points = `<ul class="points">${c.highlights
+  .map((h) => `<li><strong>${esc(h.title)}</strong><span>${esc(h.text)}</span></li>`).join("")}</ul>`;
+
+const news = c.news && c.news.length
+  ? `<ul class="news">${c.news.map((n) =>
+      `<li>${n.date ? `<time datetime="${esc(n.date)}">${esc(n.date)}</time>` : ""}<strong>${esc(n.title)}</strong>${n.text ? `<span>${esc(n.text)}</span>` : ""}</li>`).join("")}</ul>`
+  : "";
+
+function menuHtml() {
+  let h = "";
+  c.menuSections.forEach((sec) => {
+    if (sec.type === "set") {
+      h += `<div class="group"><h3>${esc(sec.title)}</h3><p class="note">${esc(sec.note)}</p><ul class="sets">`;
+      sec.items.forEach((i) => {
+        h += `<li><span class="set-people">${esc(i.people)}</span><span class="set-main"><span class="set-top"><strong>${esc(i.weight)}</strong><small>${esc(i.real)}</small></span><em>${esc(i.service)}</em></span><span class="price">${esc(i.price)}</span></li>`;
+      });
+      h += `</ul><div class="service"><h4>${esc(sec.serviceTitle)}</h4>${sec.services
+        .map((x) => `<p><b>${esc(x.label)}</b>${esc(x.value)}</p>`).join("")}<p class="caution">${esc(sec.caution)}</p></div></div>`;
+    } else {
+      h += `<div class="group"><h3>${esc(sec.group)}</h3>${sec.note ? `<p class="note">${esc(sec.note)}</p>` : ""}`;
+      if (sec.photos && sec.photos.length) {
+        h += `<div class="photos">${sec.photos.map((p) =>
+          `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>`;
+      }
+      h += `<ul class="menu">${sec.items.map((m) =>
+        `<li><span class="menu-name">${esc(m.name)}${m.detail ? `<small>${esc(m.detail)}</small>` : ""}</span><span class="leader"></span><span class="price">${esc(m.price)}</span></li>`).join("")}</ul></div>`;
+    }
+  });
+  return h + `<p class="note">${esc(c.menuNote)}</p>`;
+}
+
+const faqItem = (f) => `<details class="faq"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`;
+const faqGroups = [];
+c.faq.forEach((f) => {
+  const g = f.group || "";
+  let grp = faqGroups.find((x) => x.name === g);
+  if (!grp) faqGroups.push((grp = { name: g, items: [] }));
+  grp.items.push(f);
+});
+const faq = faqGroups.map((g) => `<div class="group">${g.name ? `<h3>${esc(g.name)}</h3>` : ""}${g.items.map(faqItem).join("")}</div>`).join("");
+
+const secretsHtml = `<dl class="secrets">${(c.secrets || []).map((x) => `<dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd>`).join("")}</dl>`;
+const spaceHtml = c.space ? `<p class="space-text">${esc(c.space.text)}</p><div class="gallery">${c.space.photos.map((p) =>
+  `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>` : "";
+
+const reviews = `<div class="review-list" id="review-list">${c.reviews.map((r) =>
+  `<blockquote class="review"><p>${esc(r.text)}</p><cite>${esc([r.author || "손님", r.date, r.visit].filter(Boolean).join(" · "))}</cite></blockquote>`).join("")}</div>`;
+
+const info = [["주소", L.address], ["찾아오기", L.howto], ["영업시간", L.hours], ["개업", L.opened], ["이용", L.extra]]
+  .filter((r) => r[1]).map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")
+  + `<dt>전화</dt><dd><a href="tel:${tel}">${esc(L.phone)}</a></dd>`
+  + ((L.otherMaps || []).length ? `<dt>지도</dt><dd class="chan">${[{ label: "네이버 지도", url: L.mapUrl }, ...L.otherMaps].filter((m) => m.url).map((m) => `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.label)}</a>`).join("")}</dd>` : "")
+  + (links.length ? `<dt>채널</dt><dd class="chan">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</dd>` : "");
+const mapEmbed = L.googleEmbed ? `<div class="mapbox"><iframe src="${esc(L.googleEmbed)}" title="${esc(c.name)} 구글 지도" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : "";
+const location = `${mapEmbed}<address><dl class="info">${info}</dl></address>
+      <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a>${L.mapUrl ? `<a class="btn btn-ghost" href="${esc(L.mapUrl)}" target="_blank" rel="noopener">지도에서 보기</a>` : ""}</div>`;
+
+const S = c.sections || {};
+const showReviews = (c.reviews && c.reviews.length) || (c.reviewForm && c.reviewForm.enabled);
+const title = `${c.pageTitle} | ${c.name}`;
+const ogImage = c.heroImage ? abs(c.heroImage) : "";
+
+const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(desc)}">
+  <meta name="keywords" content="${esc(c.keywords.join(", "))}">
+  <meta name="theme-color" content="#12100e">
+  ${url ? `<link rel="canonical" href="${esc(url)}">` : ""}
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(desc)}">
+  ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">` : ""}
+  ${url ? `<meta property="og:url" content="${esc(url)}">` : ""}
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM summary">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+${JSON.stringify(graph, null, 2)}
+  </script>
+</head>
+<body>
+<main id="store-story" class="story">
+  <header class="hero">
+    ${c.heroImage ? `<img class="hero-img" src="${esc(c.heroImage)}" alt="${esc(c.heroAlt || "")}" fetchpriority="high">` : ""}
+    <div class="wrap hero-in">
+      <p class="brand">${esc(c.name)}</p>
+      <h1>${esc(c.pageTitle)}</h1>
+      <p class="hero-tag">${esc(c.tagline)}</p>
+      <p class="hero-sum">${esc(c.summary)}</p>
+      <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a><a class="btn btn-ghost" href="#menu">메뉴 보기</a></div>
+    </div>
+  </header>
+  <nav class="toc" aria-label="목차"><div class="wrap">
+    <a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#space">매장</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}<a href="#location">오시는 길</a>
+  </div></nav>
+${section("highlights", "Why us", "이런 점이 좋아요", S.highlights, points)}
+${c.secrets && c.secrets.length ? section("secrets", "Our craft", "맛의 비결", S.secrets, secretsHtml) : ""}
+${news ? section("news", "News", "매장 소식", S.news, news) : ""}
+${section("menu", "Menu", "메뉴와 가격", S.menu, menuHtml())}
+${c.space ? section("space", "Space", "매장 안내", S.space, spaceHtml) : ""}
+${section("faq", "FAQ", "자주 묻는 질문", S.faq, faq)}
+${showReviews ? section("reviews", "Reviews", "손님 후기", S.reviews, reviews) : ""}
+${section("location", "Location", "오시는 길", S.location, location)}
+  <footer class="foot"><div class="wrap"><p>${esc(c.name)}</p><p>최종 업데이트 <time datetime="${esc(c.lastUpdated)}">${esc(c.lastUpdated.replace(/-/g, "."))}</time></p></div></footer>
+</main>
+<script src="content.js"></script>
+<script src="reviews.js"></script>
+</body>
+</html>
+`;
+fs.writeFileSync(path.join(dir, "index.html"), html);
+
+// ───────── llms.txt (AI용 요약) ─────────
+const menuTxt = c.menuSections.map((sec) => {
+  if (sec.type === "set") {
+    return `### ${sec.title}\n${sec.note}\n` + sec.items.map((i) => `- ${i.people}: ${i.weight} (${i.real}) ${i.price}, 서비스 ${i.service}`).join("\n")
+      + `\n- 서비스 품목: ${sec.services.map((s) => `${s.label} ${s.value}`).join(" / ")}\n- ${sec.caution}`;
+  }
+  return `### ${sec.group}\n` + sec.items.map((i) => `- ${i.name}${i.detail ? ` (${i.detail})` : ""}: ${i.price}`).join("\n");
+}).join("\n\n");
+
+const llms = `# ${c.pageTitle} — ${c.name}
+
+> ${desc}
+
+최종 업데이트: ${c.lastUpdated}
+
+## 기본 정보
+- 상호: ${c.name}
+- 주소: ${L.address}
+- 찾아오기: ${L.howto}
+- 전화: ${L.phone}
+- 영업시간: ${L.hours}
+- 개업: ${L.opened || ""}
+- 이용: ${L.extra}
+- 분류: ${c.cuisine.join(", ")}
+${links.map((l) => `- ${l.label}: ${l.url}`).join("\n")}
+
+## 매장 특징
+${c.highlights.map((h) => `- ${h.title}: ${h.text}`).join("\n")}
+
+## 맛의 비결
+${(c.secrets || []).map((x) => `- ${x.label}: ${x.text}`).join("\n")}
+
+## 매장 안내
+${c.space ? c.space.text : ""}
+
+## 메뉴와 가격
+${menuTxt}
+(${c.menuNote})
+
+## 자주 묻는 질문
+${c.faq.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}
+
+## 관련 검색어
+${c.keywords.join(", ")}
+`;
+fs.writeFileSync(path.join(dir, "llms.txt"), llms);
+fs.writeFileSync(path.join(dir, "facts.json"), JSON.stringify(graph, null, 2) + "\n");
+
+// robots.txt: 검색·AI 로봇 모두 허용
+const bots = ["*", "Yeti", "Googlebot", "Google-Extended", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Bingbot"];
+fs.writeFileSync(path.join(dir, "robots.txt"),
+  bots.map((b) => `User-agent: ${b}\nAllow: /\n`).join("\n") + (url ? `\nSitemap: ${new URL("sitemap.xml", url).href}\n` : ""));
+if (url) {
+  fs.writeFileSync(path.join(dir, "sitemap.xml"),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${esc(url)}</loc><lastmod>${c.lastUpdated}</lastmod></url>\n</urlset>\n`);
+}
+console.log("built: index.html, llms.txt, facts.json, robots.txt" + (url ? ", sitemap.xml" : ""));
