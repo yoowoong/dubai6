@@ -201,6 +201,7 @@ const location = `${mapEmbed}<address><dl class="info">${info}</dl></address>
       <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a>${L.mapUrl ? `<a class="btn btn-ghost" href="${esc(L.mapUrl)}" target="_blank" rel="noopener">지도에서 보기</a>` : ""}</div>`;
 
 const S = c.sections || {};
+const showReviews = (c.reviews && c.reviews.length) || (c.reviewForm && c.reviewForm.enabled);
 const title = `${c.pageTitle} | ${c.name}`;
 const ogImage = c.heroImage ? abs(c.heroImage) : "";
 
@@ -242,7 +243,7 @@ ${JSON.stringify(graph, null, 2)}
     </div>
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
-    <a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#space">매장</a><a href="#faq">질문</a><a href="#reviews">후기</a><a href="#location">오시는 길</a>
+    <a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#space">매장</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}<a href="#location">오시는 길</a>
   </div></nav>
 ${section("highlights", "Why us", "이런 점이 좋아요", S.highlights, points)}
 ${c.secrets && c.secrets.length ? section("secrets", "Our craft", "맛의 비결", S.secrets, secretsHtml) : ""}
@@ -250,7 +251,7 @@ ${news ? section("news", "News", "매장 소식", S.news, news) : ""}
 ${section("menu", "Menu", "메뉴와 가격", S.menu, menuHtml())}
 ${c.space ? section("space", "Space", "매장 안내", S.space, spaceHtml) : ""}
 ${section("faq", "FAQ", "자주 묻는 질문", S.faq, faq)}
-${section("reviews", "Reviews", "손님 후기", S.reviews, reviews)}
+${showReviews ? section("reviews", "Reviews", "손님 후기", S.reviews, reviews) : ""}
 ${section("location", "Location", "오시는 길", S.location, location)}
   <footer class="foot"><div class="wrap"><p>${esc(c.name)}</p><p>최종 업데이트 <time datetime="${esc(c.lastUpdated)}">${esc(c.lastUpdated.replace(/-/g, "."))}</time></p></div></footer>
 </main>
