@@ -196,7 +196,8 @@ const info = [["주소", L.address], ["찾아오기", L.howto], ["영업시간",
   + `<dt>전화</dt><dd><a href="tel:${tel}">${esc(L.phone)}</a></dd>`
   + ((L.otherMaps || []).length ? `<dt>지도</dt><dd class="chan">${[{ label: "네이버 지도", url: L.mapUrl }, ...L.otherMaps].filter((m) => m.url).map((m) => `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.label)}</a>`).join("")}</dd>` : "")
   + (links.length ? `<dt>채널</dt><dd class="chan">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</dd>` : "");
-const location = `<address><dl class="info">${info}</dl></address>
+const mapEmbed = L.googleEmbed ? `<div class="mapbox"><iframe src="${esc(L.googleEmbed)}" title="${esc(c.name)} 구글 지도" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : "";
+const location = `${mapEmbed}<address><dl class="info">${info}</dl></address>
       <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a>${L.mapUrl ? `<a class="btn btn-ghost" href="${esc(L.mapUrl)}" target="_blank" rel="noopener">지도에서 보기</a>` : ""}</div>`;
 
 const S = c.sections || {};

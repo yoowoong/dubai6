@@ -52,29 +52,32 @@
   // 사진 한 장을 800px 이하 JPEG 로 줄여 data URL 로 만듭니다. 실패하면 이유를 담아 거절합니다.
   function shrink(file) {
     return new Promise(function (resolve, reject) {
-      var name = file.name || "사진";
+      var name = file.name || "붙여넣은 사진";
       var isHeic = /\.(heic|heif)$/i.test(name) || /hei[cf]/i.test(file.type || "");
       if (file.type && !/^image\//.test(file.type)) return reject(new Error(name + ": 이미지 파일만 올릴 수 있습니다."));
-      var u = URL.createObjectURL(file);
-      var img = new Image();
-      img.onerror = function () {
-        URL.revokeObjectURL(u);
+      var fail = function () {
         reject(new Error(name + (isHeic
           ? ": HEIC 형식은 이 화면에서 열 수 없습니다. 사진을 JPG로 저장하거나 화면 캡처로 올려 주세요."
           : ": 사진을 열지 못했습니다. JPG 또는 PNG 사진으로 올려 주세요.")));
       };
-      img.onload = function () {
-        try {
-          var s = Math.min(1, 800 / Math.max(img.width, img.height));
-          var cv = document.createElement("canvas");
-          cv.width = Math.max(1, Math.round(img.width * s));
-          cv.height = Math.max(1, Math.round(img.height * s));
-          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-          URL.revokeObjectURL(u);
-          resolve(cv.toDataURL("image/jpeg", 0.8));
-        } catch (e) { URL.revokeObjectURL(u); reject(new Error(name + ": 사진을 줄이지 못했습니다.")); }
+      var fr = new FileReader();
+      fr.onerror = fail;
+      fr.onload = function () {
+        var img = new Image();
+        img.onerror = fail;
+        img.onload = function () {
+          try {
+            var s = Math.min(1, 800 / Math.max(img.width, img.height));
+            var cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round(img.width * s));
+            cv.height = Math.max(1, Math.round(img.height * s));
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            resolve(cv.toDataURL("image/jpeg", 0.8));
+          } catch (e) { reject(new Error(name + ": 사진을 줄이지 못했습니다.")); }
+        };
+        img.src = fr.result;
       };
-      img.src = u;
+      fr.readAsDataURL(file);
     });
   }
 
@@ -96,9 +99,9 @@
   textWrap.appendChild(text);
   form.appendChild(textWrap);
 
-  var photoWrap = el("label", null, "사진 (최대 " + cfg.maxPhotos + "장, 선택)");
+  var photoWrap = el("label", null, "사진 (최대 " + cfg.maxPhotos + "장, 선택) · 끌어다 놓거나 붙여넣기(Ctrl+V)도 됩니다");
   var file = el("input");
-  file.type = "file"; file.id = "rv-photo"; file.accept = "image/*"; file.multiple = true;
+  file.type = "file"; file.id = "rv-photo"; file.accept = "image/*,.jpg,.jpeg,.png,.webp,.gif"; file.multiple = true;
   photoWrap.appendChild(file);
   form.appendChild(photoWrap);
 
@@ -110,12 +113,13 @@
   fileInfo.setAttribute("role", "status");
   form.appendChild(fileInfo);
 
-  file.addEventListener("change", function () {
-    var files = Array.prototype.slice.call(file.files || [], 0, cfg.maxPhotos);
+  // 선택 · 끌어다 놓기 · 붙여넣기 모두 이 함수로 들어옵니다.
+  function handleFiles(list) {
+    var files = Array.prototype.filter.call(list || [], function (f) { return !f.type || /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name || ""); })
+      .slice(0, cfg.maxPhotos);
     picked = []; thumbs.textContent = ""; msg.textContent = "";
-    if (!files.length) { fileInfo.textContent = ""; return; }
-    // 고르자마자 무엇을 골랐는지 보여 줍니다.
-    fileInfo.textContent = "선택한 사진 " + files.length + "장: " + files.map(function (f) { return f.name; }).join(", ") + " · 처리 중…";
+    if (!files.length) { fileInfo.textContent = ""; msg.textContent = "이미지 파일을 선택해 주세요."; return; }
+    fileInfo.textContent = "선택한 사진 " + files.length + "장 · 처리 중…";
     var problems = [], done = 0;
     files.forEach(function (f, idx) {
       shrink(f).then(function (u) { picked[idx] = u; })
@@ -126,9 +130,23 @@
           picked.forEach(function (u) { var i = el("img"); i.src = u; i.alt = "선택한 사진"; thumbs.appendChild(i); });
           fileInfo.textContent = picked.length ? "사진 " + picked.length + "장이 첨부되었습니다." : "";
           msg.textContent = problems.join(" ");
-          if (!picked.length) file.value = "";
         });
     });
+  }
+  file.addEventListener("change", function () { handleFiles(file.files); });
+  ["dragover", "dragenter"].forEach(function (t) {
+    form.addEventListener(t, function (e) { e.preventDefault(); form.classList.add("drag"); });
+  });
+  ["dragleave", "drop"].forEach(function (t) {
+    form.addEventListener(t, function () { form.classList.remove("drag"); });
+  });
+  form.addEventListener("drop", function (e) {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+  form.addEventListener("paste", function (e) {
+    var fl = e.clipboardData && e.clipboardData.files;
+    if (fl && fl.length) { e.preventDefault(); handleFiles(fl); }
   });
 
   var btn = el("button", "btn", "후기 등록");

@@ -23,6 +23,8 @@ window.STORE_CONTENT = {
     { label: "인스타그램", url: "https://www.instagram.com/88eel88" },
     { label: "링크 모음", url: "https://link.inpock.co.kr/88jinfoodville" },
     { label: "네이버 플레이스", url: "https://map.naver.com/p/entry/place/1933970596" },
+    { label: "구글 지도", url: "https://www.google.com/maps?cid=6177284332793197714" },
+    { label: "카카오맵", url: "https://kko.to/Pczv4Xbtj0" },
   ],
   sections: {
     highlights: "",
@@ -273,10 +275,12 @@ window.STORE_CONTENT = {
     // geo: { lat: 0, lng: 0 },   ← 좌표를 알게 되면 추가
     extra: "예약 · 무료 주차 · 포장(30분 전 전화 주문) · 홀 88인석 · 대형룸 45인석 · 아기의자 · 휠체어 가능",
     mapUrl: "https://map.naver.com/p/entry/place/1933970596",
-    // 다른 지도 검색 링크. 구글·카카오 매장 페이지 주소를 알게 되면 url 만 바꿔 주세요.
+    // 다른 지도 (매장 페이지 주소)
     otherMaps: [
-      { label: "카카오맵", url: "https://map.kakao.com/link/search/" + encodeURIComponent("해품장 팔팔장어 의정부점") },
-      { label: "구글 지도", url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("해품장 팔팔장어 의정부점 신흥로 184") },
+      { label: "카카오맵", url: "https://kko.to/Pczv4Xbtj0" },
+      { label: "구글 지도", url: "https://www.google.com/maps?cid=6177284332793197714" },
     ],
+    // 구글 지도 퍼가기 주소 (오시는 길에 지도가 바로 보입니다. 없애려면 "")
+    googleEmbed: "https://www.google.com/maps/embed?pb=!1m5!3m3!1m2!1s0x357cc7c8f195205b%3A0x55ba1f5f3cb97492!2z7ZW07ZKI7J6l7YyU7YyU7J6l7Ja0IOydmOygleu2gOygkA!5e0!3m2!1sko!2skr!4v1796017542301!5m2!1sko!2skr",
   },
 };
