@@ -30,3 +30,8 @@
 공개 초기에는 후기 입력창이 꺼져 있습니다(`content.js` 의 `reviewForm.enabled: false`).
 실제 방문 후기는 `reviews` 목록에 직접 넣으면(후기가 1건 이상이면) 후기 섹션이 나타납니다.
 앱 서버에 연결해 손님이 남긴 후기가 모두에게 보이게 되면 `enabled: true` 로 바꾸세요.
+
+## 공개 (GitHub Pages)
+저장소 맨 위(`index.html`)는 이 폴더로 자동 이동합니다. 공개 주소: https://yoowoong.github.io/dubai6/small-business-story/
+`content.js` 를 고친 뒤에는 반드시 `node build.js` 를 실행하고, 만들어진 파일(`index.html` 등)까지 함께 커밋해야 공개 페이지에 반영됩니다.
+기존 할 일 목록 예제는 `todo-app/` 폴더로 옮겼습니다.
