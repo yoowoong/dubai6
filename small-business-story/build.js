@@ -79,6 +79,7 @@ const restaurant = {
   servesCuisine: c.cuisine,
   keywords: c.keywords.join(", "),
   acceptsReservations: true,
+  ...(c.foundingDate ? { foundingDate: c.foundingDate } : {}),
   address: {
     "@type": "PostalAddress",
     streetAddress: L.street,
@@ -97,8 +98,8 @@ const restaurant = {
     { "@type": "LocationFeatureSpecification", name: "무료 주차 (건물 옆 주차장)", value: true },
     { "@type": "LocationFeatureSpecification", name: "포장 가능 (30분 전 전화 주문)", value: true },
     { "@type": "LocationFeatureSpecification", name: "아기의자 5개", value: true },
-    { "@type": "LocationFeatureSpecification", name: "룸 45석", value: true },
-    { "@type": "LocationFeatureSpecification", name: "홀 테이블 88석", value: true },
+    { "@type": "LocationFeatureSpecification", name: "대형룸 45인석", value: true },
+    { "@type": "LocationFeatureSpecification", name: "홀 88인석", value: true },
     { "@type": "LocationFeatureSpecification", name: "휠체어 이용 가능", value: true },
     { "@type": "LocationFeatureSpecification", name: "연중무휴", value: true },
   ],
@@ -190,9 +191,10 @@ const spaceHtml = c.space ? `<p class="space-text">${esc(c.space.text)}</p><div 
 const reviews = `<div class="review-list" id="review-list">${c.reviews.map((r) =>
   `<blockquote class="review"><p>${esc(r.text)}</p><cite>${esc([r.author || "손님", r.date, r.visit].filter(Boolean).join(" · "))}</cite></blockquote>`).join("")}</div>`;
 
-const info = [["주소", L.address], ["찾아오기", L.howto], ["영업시간", L.hours], ["이용", L.extra]]
+const info = [["주소", L.address], ["찾아오기", L.howto], ["영업시간", L.hours], ["개업", L.opened], ["이용", L.extra]]
   .filter((r) => r[1]).map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")
   + `<dt>전화</dt><dd><a href="tel:${tel}">${esc(L.phone)}</a></dd>`
+  + ((L.otherMaps || []).length ? `<dt>지도</dt><dd class="chan">${[{ label: "네이버 지도", url: L.mapUrl }, ...L.otherMaps].filter((m) => m.url).map((m) => `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.label)}</a>`).join("")}</dd>` : "")
   + (links.length ? `<dt>채널</dt><dd class="chan">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</dd>` : "");
 const location = `<address><dl class="info">${info}</dl></address>
       <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a>${L.mapUrl ? `<a class="btn btn-ghost" href="${esc(L.mapUrl)}" target="_blank" rel="noopener">지도에서 보기</a>` : ""}</div>`;
@@ -279,6 +281,7 @@ const llms = `# ${c.pageTitle} — ${c.name}
 - 찾아오기: ${L.howto}
 - 전화: ${L.phone}
 - 영업시간: ${L.hours}
+- 개업: ${L.opened || ""}
 - 이용: ${L.extra}
 - 분류: ${c.cuisine.join(", ")}
 ${links.map((l) => `- ${l.label}: ${l.url}`).join("\n")}

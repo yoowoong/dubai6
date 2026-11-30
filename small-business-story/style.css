@@ -157,3 +157,5 @@ html { scroll-behavior: smooth; }
 .story #faq .group > h3 { font-size: 16px; margin-bottom: 4px; padding-bottom: 10px; }
 .story #faq .faq:last-child { border-bottom: 1px solid var(--line); }
 .story .group > h3 + .note { margin: -4px 0 12px; }
+.story .review-form input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 14px; background: transparent; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; font: 500 13px var(--sans); cursor: pointer; }
+.story .review-form .muted { margin: 0; }

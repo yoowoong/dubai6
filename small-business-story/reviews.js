@@ -49,26 +49,32 @@
   }
   loadReviews().forEach(addToList);
 
-  // 사진을 800px 이하 JPEG 로 줄여 data URL 로 만듭니다.
+  // 사진 한 장을 800px 이하 JPEG 로 줄여 data URL 로 만듭니다. 실패하면 이유를 담아 거절합니다.
   function shrink(file) {
     return new Promise(function (resolve, reject) {
-      if (!/^image\//.test(file.type)) return reject(new Error("이미지 파일만 올릴 수 있습니다."));
-      var fr = new FileReader();
-      fr.onerror = reject;
-      fr.onload = function () {
-        var img = new Image();
-        img.onerror = reject;
-        img.onload = function () {
+      var name = file.name || "사진";
+      var isHeic = /\.(heic|heif)$/i.test(name) || /hei[cf]/i.test(file.type || "");
+      if (file.type && !/^image\//.test(file.type)) return reject(new Error(name + ": 이미지 파일만 올릴 수 있습니다."));
+      var u = URL.createObjectURL(file);
+      var img = new Image();
+      img.onerror = function () {
+        URL.revokeObjectURL(u);
+        reject(new Error(name + (isHeic
+          ? ": HEIC 형식은 이 화면에서 열 수 없습니다. 사진을 JPG로 저장하거나 화면 캡처로 올려 주세요."
+          : ": 사진을 열지 못했습니다. JPG 또는 PNG 사진으로 올려 주세요.")));
+      };
+      img.onload = function () {
+        try {
           var s = Math.min(1, 800 / Math.max(img.width, img.height));
           var cv = document.createElement("canvas");
-          cv.width = Math.round(img.width * s);
-          cv.height = Math.round(img.height * s);
+          cv.width = Math.max(1, Math.round(img.width * s));
+          cv.height = Math.max(1, Math.round(img.height * s));
           cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          URL.revokeObjectURL(u);
           resolve(cv.toDataURL("image/jpeg", 0.8));
-        };
-        img.src = fr.result;
+        } catch (e) { URL.revokeObjectURL(u); reject(new Error(name + ": 사진을 줄이지 못했습니다.")); }
       };
-      fr.readAsDataURL(file);
+      img.src = u;
     });
   }
 
@@ -100,14 +106,29 @@
   form.appendChild(thumbs);
   var picked = [];
 
+  var fileInfo = el("p", "muted");
+  fileInfo.setAttribute("role", "status");
+  form.appendChild(fileInfo);
+
   file.addEventListener("change", function () {
-    var files = Array.prototype.slice.call(file.files, 0, cfg.maxPhotos);
-    Promise.all(files.map(shrink)).then(function (urls) {
-      picked = urls;
-      thumbs.textContent = "";
-      urls.forEach(function (u) { var i = el("img"); i.src = u; i.alt = "선택한 사진"; thumbs.appendChild(i); });
-      msg.textContent = "";
-    }).catch(function (e) { picked = []; thumbs.textContent = ""; msg.textContent = e.message || "사진을 읽지 못했습니다."; });
+    var files = Array.prototype.slice.call(file.files || [], 0, cfg.maxPhotos);
+    picked = []; thumbs.textContent = ""; msg.textContent = "";
+    if (!files.length) { fileInfo.textContent = ""; return; }
+    // 고르자마자 무엇을 골랐는지 보여 줍니다.
+    fileInfo.textContent = "선택한 사진 " + files.length + "장: " + files.map(function (f) { return f.name; }).join(", ") + " · 처리 중…";
+    var problems = [], done = 0;
+    files.forEach(function (f, idx) {
+      shrink(f).then(function (u) { picked[idx] = u; })
+        .catch(function (e) { problems.push(e.message); })
+        .then(function () {
+          if (++done < files.length) return;
+          picked = picked.filter(Boolean);
+          picked.forEach(function (u) { var i = el("img"); i.src = u; i.alt = "선택한 사진"; thumbs.appendChild(i); });
+          fileInfo.textContent = picked.length ? "사진 " + picked.length + "장이 첨부되었습니다." : "";
+          msg.textContent = problems.join(" ");
+          if (!picked.length) file.value = "";
+        });
+    });
   });
 
   var btn = el("button", "btn", "후기 등록");

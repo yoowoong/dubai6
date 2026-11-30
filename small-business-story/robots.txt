@@ -30,3 +30,5 @@ Allow: /
 
 User-agent: Bingbot
 Allow: /
+
+Sitemap: https://yoowoong.github.io/dubai6/sitemap.xml
