@@ -26,12 +26,22 @@ const won = (s) => String(s).replace(/[^0-9]/g, "");
 const tel = L.phone.replace(/[^0-9]/g, "");
 const telIntl = "+82-" + L.phone.replace(/^0/, "");
 const url = (c.siteUrl || "").trim();
+const desc = c.description || c.summary;
 const abs = (p) => (url ? new URL(p, url).href : p);
 const links = (c.links || []).filter((l) => l.url);
 
 // ───────── 구조화 데이터 (schema.org JSON-LD) ─────────
 const menuSections = [];
+const productOffers = [];
 c.menuSections.forEach((sec) => {
+  if (sec.schema === "product") {
+    sec.items.forEach((i) => productOffers.push({
+      "@type": "Offer",
+      price: won(i.price), priceCurrency: "KRW",
+      itemOffered: { "@type": "Product", name: i.name, ...(i.detail ? { description: i.detail } : {}) },
+    }));
+    return;
+  }
   if (sec.type === "set") {
     menuSections.push({
       "@type": "MenuSection",
@@ -62,7 +72,7 @@ const restaurant = {
   "@type": ["Restaurant", "LocalBusiness"],
   "@id": (url || "#") + "#restaurant",
   name: c.name,
-  description: c.summary,
+  description: desc,
   ...(url ? { url } : {}),
   telephone: telIntl,
   image: [c.heroImage, ...c.menuSections.flatMap((s) => (s.photos || []).map((p) => p.src)), ...((c.space && c.space.photos) || []).map((p) => p.src)].filter(Boolean).map(abs),
@@ -87,11 +97,13 @@ const restaurant = {
     { "@type": "LocationFeatureSpecification", name: "무료 주차 (건물 옆 주차장)", value: true },
     { "@type": "LocationFeatureSpecification", name: "포장 가능 (30분 전 전화 주문)", value: true },
     { "@type": "LocationFeatureSpecification", name: "아기의자 5개", value: true },
-    { "@type": "LocationFeatureSpecification", name: "룸·단체석 최대 45명", value: true },
+    { "@type": "LocationFeatureSpecification", name: "룸 45석", value: true },
+    { "@type": "LocationFeatureSpecification", name: "홀 테이블 88석", value: true },
     { "@type": "LocationFeatureSpecification", name: "휠체어 이용 가능", value: true },
     { "@type": "LocationFeatureSpecification", name: "연중무휴", value: true },
   ],
   hasMap: L.mapUrl,
+  ...(productOffers.length ? { makesOffer: productOffers } : {}),
   hasMenu: { "@type": "Menu", name: c.name + " 메뉴", hasMenuSection: menuSections },
   ...(links.length ? { sameAs: links.map((l) => l.url) } : {}),
 };
@@ -102,7 +114,7 @@ const graph = {
     {
       "@type": "WebPage",
       name: `${c.pageTitle} | ${c.name}`,
-      description: c.summary,
+      description: desc,
       inLanguage: "ko-KR",
       dateModified: c.lastUpdated,
       about: { "@id": restaurant["@id"] },
@@ -149,7 +161,7 @@ function menuHtml() {
       h += `</ul><div class="service"><h4>${esc(sec.serviceTitle)}</h4>${sec.services
         .map((x) => `<p><b>${esc(x.label)}</b>${esc(x.value)}</p>`).join("")}<p class="caution">${esc(sec.caution)}</p></div></div>`;
     } else {
-      h += `<div class="group"><h3>${esc(sec.group)}</h3>`;
+      h += `<div class="group"><h3>${esc(sec.group)}</h3>${sec.note ? `<p class="note">${esc(sec.note)}</p>` : ""}`;
       if (sec.photos && sec.photos.length) {
         h += `<div class="photos">${sec.photos.map((p) =>
           `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>`;
@@ -195,14 +207,14 @@ const html = `<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${esc(title)}</title>
-  <meta name="description" content="${esc(c.summary)}">
+  <meta name="description" content="${esc(desc)}">
   <meta name="keywords" content="${esc(c.keywords.join(", "))}">
   <meta name="theme-color" content="#12100e">
   ${url ? `<link rel="canonical" href="${esc(url)}">` : ""}
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ko_KR">
   <meta property="og:title" content="${esc(title)}">
-  <meta property="og:description" content="${esc(c.summary)}">
+  <meta property="og:description" content="${esc(desc)}">
   ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">` : ""}
   ${url ? `<meta property="og:url" content="${esc(url)}">` : ""}
   <link rel="alternate" type="text/plain" href="llms.txt" title="LLM summary">
@@ -257,7 +269,7 @@ const menuTxt = c.menuSections.map((sec) => {
 
 const llms = `# ${c.pageTitle} — ${c.name}
 
-> ${c.summary}
+> ${desc}
 
 최종 업데이트: ${c.lastUpdated}
 

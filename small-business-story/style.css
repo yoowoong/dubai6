@@ -156,3 +156,4 @@ html { scroll-behavior: smooth; }
 .story .hero-img { object-position: 50% 40%; }
 .story #faq .group > h3 { font-size: 16px; margin-bottom: 4px; padding-bottom: 10px; }
 .story #faq .faq:last-child { border-bottom: 1px solid var(--line); }
+.story .group > h3 + .note { margin: -4px 0 12px; }
