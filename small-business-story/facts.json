@@ -6,18 +6,18 @@
         "Restaurant",
         "LocalBusiness"
       ],
-      "@id": "https://yoowoong.github.io/dubai6/#restaurant",
+      "@id": "https://yoowoong.github.io/dubai6/small-business-story/#restaurant",
       "name": "해품장 팔팔장어 의정부점",
       "description": "해품장 팔팔장어 의정부점은 범골역에서 도보 약 5분 거리(경기도 의정부시 신흥로 184 1층)에 있는 장어 전문점입니다. 10~14개월 키운 국내산 토종 자포니카 장어를 하향식 로스터 무연화로에서 직접 구워 드리며, 룸 45석과 홀 88석을 갖추고 있습니다. 예약, 무료 주차, 포장이 가능하고 연중무휴입니다.",
-      "url": "https://yoowoong.github.io/dubai6/",
+      "url": "https://yoowoong.github.io/dubai6/small-business-story/",
       "telephone": "+82-31-855-8892",
       "image": [
-        "https://yoowoong.github.io/dubai6/images/hero.jpg",
-        "https://yoowoong.github.io/dubai6/images/eel.jpg",
-        "https://yoowoong.github.io/dubai6/images/lamb.jpg",
-        "https://yoowoong.github.io/dubai6/images/space-1.jpg",
-        "https://yoowoong.github.io/dubai6/images/space-2.jpg",
-        "https://yoowoong.github.io/dubai6/images/space-3.jpg"
+        "https://yoowoong.github.io/dubai6/small-business-story/images/hero.jpg",
+        "https://yoowoong.github.io/dubai6/small-business-story/images/eel.jpg",
+        "https://yoowoong.github.io/dubai6/small-business-story/images/lamb.jpg",
+        "https://yoowoong.github.io/dubai6/small-business-story/images/space-1.jpg",
+        "https://yoowoong.github.io/dubai6/small-business-story/images/space-2.jpg",
+        "https://yoowoong.github.io/dubai6/small-business-story/images/space-3.jpg"
       ],
       "servesCuisine": [
         "장어구이",
@@ -293,9 +293,9 @@
       "inLanguage": "ko-KR",
       "dateModified": "2026-11-30",
       "about": {
-        "@id": "https://yoowoong.github.io/dubai6/#restaurant"
+        "@id": "https://yoowoong.github.io/dubai6/small-business-story/#restaurant"
       },
-      "url": "https://yoowoong.github.io/dubai6/"
+      "url": "https://yoowoong.github.io/dubai6/small-business-story/"
     },
     {
       "@type": "FAQPage",
