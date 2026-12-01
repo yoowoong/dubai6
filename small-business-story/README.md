@@ -35,3 +35,14 @@
 저장소 맨 위(`index.html`)는 이 폴더로 자동 이동합니다. 공개 주소: https://yoowoong.github.io/dubai6/small-business-story/
 `content.js` 를 고친 뒤에는 반드시 `node build.js` 를 실행하고, 만들어진 파일(`index.html` 등)까지 함께 커밋해야 공개 페이지에 반영됩니다.
 기존 할 일 목록 예제는 `todo-app/` 폴더로 옮겼습니다.
+
+## 매달 추첨 운영
+1. 추첨 후 `content.js` 의 `draw` 에서 `status` 를 `"done"`, `videoUrl`(유튜브 일부 공개 링크), `winners`(가린 이름·번호)를 채웁니다. 예: `{ name: "김○○", phone: "010-****-**34" }`
+2. 가리지 않은 이름·번호가 있으면 `node build.js` 가 멈춥니다.
+3. 다음 달에는 `month`, `facts`, `status: "upcoming"` 으로 되돌립니다.
+4. 인쇄용 안내판: `print/draw-sign-a5.pdf` (QR 주소에 `utm_campaign=draw-2612` 가 들어 있어 구글 애널리틱스에서 QR 방문만 따로 볼 수 있습니다. 달이 바뀌면 `print/` 의 QR과 문구를 새로 만드세요.)
+
+## 구글 애널리틱스 켜기
+1. analytics.google.com 에서 속성을 만들고 웹 데이터 스트림에 이 사이트 주소를 등록합니다.
+2. 측정 ID(`G-`로 시작)를 `content.js` 의 `analytics.gaId` 에 넣고 `node build.js` 를 실행합니다.
+3. 켜지면 페이지 아래에 통계 사용 안내가 자동으로 표시됩니다.

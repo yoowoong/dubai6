@@ -163,3 +163,13 @@ html { scroll-behavior: smooth; }
 .story .mapbox { margin-bottom: 20px; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--surface); }
 .story .mapbox iframe { display: block; width: 100%; height: 100%; border: 0; }
 .story .review-links { margin: 0 0 24px; }
+
+/* ── 이달의 추첨 / 사이편지 ── */
+.story .draw-prize { margin: 0 0 20px; font-family: var(--serif); font-size: clamp(22px, 6vw, 28px); line-height: 1.4; color: var(--accent); }
+.story .draw-facts { margin-bottom: 4px; }
+.story .winners { list-style: none; margin: 20px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.story .winners li { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.story .winners span { color: var(--muted); }
+.story #draw .note, .story #letter .note { margin-top: 16px; }
+.story #letter .points { margin-bottom: 4px; }
+.story #letter .space-text { margin-bottom: 20px; }

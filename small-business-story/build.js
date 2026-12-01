@@ -27,6 +27,7 @@ const tel = L.phone.replace(/[^0-9]/g, "");
 const telIntl = "+82-" + L.phone.replace(/^0/, "");
 const url = (c.siteUrl || "").trim();
 const desc = c.description || c.summary;
+const GA_ID = ((c.analytics && c.analytics.gaId) || "").trim();
 const abs = (p) => (url ? new URL(p, url).href : p);
 const links = (c.links || []).filter((l) => l.url);
 
@@ -205,6 +206,38 @@ const location = `${mapEmbed}<address><dl class="info">${info}</dl></address>
       <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a>${L.mapUrl ? `<a class="btn btn-ghost" href="${esc(L.mapUrl)}" target="_blank" rel="noopener">지도에서 보기</a>` : ""}</div>`;
 
 const S = c.sections || {};
+
+// ───────── 추첨 · 사이편지 · 통계 ─────────
+const D = c.draw && c.draw.enabled ? c.draw : null;
+if (D && D.status === "done") {
+  (D.winners || []).forEach((w) => {
+    const digits = (String(w.phone || "").match(/\d/g) || []).length;
+    if (!/[○*]/.test(w.name || "") || !/\*/.test(w.phone || "") || digits > 5 /* 010 + 뒤 2자리 */) {
+      console.error("당첨자 정보가 가려지지 않았습니다. 이름은 '김○○', 번호는 '010-****-**34' 형식으로 적어 주세요:", JSON.stringify(w));
+      process.exit(1);
+    }
+  });
+}
+const ev = (name) => (GA_ID ? ` data-ev="${name}"` : "");
+const drawHtml = D ? (() => {
+  let h = `<p class="draw-prize">${esc(D.prize)}</p>`;
+  if (D.status === "done") {
+    h += `<p class="space-text">${esc(D.month)} 공개 추첨 결과입니다.${D.resultNote ? " " + esc(D.resultNote) : ""}</p>`;
+    if (D.videoUrl) h += `<div class="acts"><a class="btn" href="${esc(D.videoUrl)}" target="_blank" rel="noopener"${ev("draw_video")}>추첨 영상 보기</a></div>`;
+    h += `<ul class="winners">${(D.winners || []).map((w) => `<li><strong>${esc(w.name)}</strong><span>${esc(w.phone)}</span></li>`).join("")}</ul>`;
+    if (D.nextText) h += `<p class="note">${esc(D.nextText)}</p>`;
+  } else {
+    h += `<dl class="info draw-facts">${D.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join("")}</dl>`;
+  }
+  if (D.notice) h += `<p class="note">${esc(D.notice)}</p>`;
+  return h;
+})() : "";
+const Lt = c.letter && c.letter.enabled ? c.letter : null;
+const letterHtml = Lt ? `<p class="space-text">${esc(Lt.text)}</p><ul class="points">${Lt.points.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul><div class="acts"><a class="btn" href="${esc(Lt.url)}" target="_blank" rel="noopener"${ev("letter_click")}>${esc(Lt.cta)}</a></div><p class="note">${esc(Lt.note)}</p>` : "";
+const gtag = GA_ID ? `
+  <script async src="https://www.googletagmanager.com/gtag/js?id=${esc(GA_ID)}"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${esc(GA_ID)}');
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-ev]');if(a){gtag('event',a.getAttribute('data-ev'));}});</script>` : "";
 const showReviews = (c.reviews && c.reviews.length) || (c.reviewForm && c.reviewForm.enabled) || (c.reviewLinks && c.reviewLinks.length);
 const title = `${c.pageTitle} | ${c.name}`;
 const ogImage = c.heroImage ? abs(c.heroImage) : "";
@@ -225,6 +258,7 @@ const html = `<!DOCTYPE html>
   <meta property="og:description" content="${esc(desc)}">
   ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">` : ""}
   ${url ? `<meta property="og:url" content="${esc(url)}">` : ""}
+  ${gtag}
   <link rel="alternate" type="text/plain" href="llms.txt" title="LLM summary">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -247,8 +281,10 @@ ${JSON.stringify(graph, null, 2)}
     </div>
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
-    <a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#space">매장</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}<a href="#location">오시는 길</a>
+    ${D ? `<a href="#draw">추첨</a>` : ""}<a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}<a href="#location">오시는 길</a>
   </div></nav>
+${D ? section("draw", "This month", D.title + (D.month ? " · " + D.month : ""), "", drawHtml) : ""}
+${Lt ? section("letter", Lt.eyebrow || "Gift", Lt.title, "", letterHtml) : ""}
 ${section("highlights", "Why us", "이런 점이 좋아요", S.highlights, points)}
 ${c.secrets && c.secrets.length ? section("secrets", "Our craft", "맛의 비결", S.secrets, secretsHtml) : ""}
 ${news ? section("news", "News", "매장 소식", S.news, news) : ""}
@@ -257,7 +293,7 @@ ${c.space ? section("space", "Space", "매장 안내", S.space, spaceHtml) : ""}
 ${section("faq", "FAQ", "자주 묻는 질문", S.faq, faq)}
 ${showReviews ? section("reviews", "Reviews", "손님 후기", S.reviews, reviews) : ""}
 ${section("location", "Location", "오시는 길", S.location, location)}
-  <footer class="foot"><div class="wrap"><p>${esc(c.name)}</p><p>최종 업데이트 <time datetime="${esc(c.lastUpdated)}">${esc(c.lastUpdated.replace(/-/g, "."))}</time></p></div></footer>
+  <footer class="foot"><div class="wrap"><p>${esc(c.name)}</p>${GA_ID ? `<p>방문 통계를 위해 구글 애널리틱스를 사용합니다.</p>` : ""}<p>최종 업데이트 <time datetime="${esc(c.lastUpdated)}">${esc(c.lastUpdated.replace(/-/g, "."))}</time></p></div></footer>
 </main>
 <script src="content.js"></script>
 <script src="reviews.js"></script>
