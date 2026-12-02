@@ -13,7 +13,7 @@ window.STORE_CONTENT = {
   description:
     "해품장 팔팔장어 의정부점은 범골역에서 도보 약 5분 거리(경기도 의정부시 신흥로 184 1층)에 있는 장어 전문점입니다. 10~14개월 키운 국내산 토종 자포니카 장어를 하향식 로스터 무연화로에서 직접 구워 드리며, 룸 45석과 홀 88석을 갖추고 있습니다. 예약, 무료 주차, 포장이 가능하고 연중무휴입니다.",
   foundingDate: "2021-03-25", // 개업일
-  lastUpdated: "2026-11-30", // 내용을 고칠 때마다 날짜도 같이 고쳐 주세요 (최신 정보 신호)
+  lastUpdated: "2026-12-02", // 내용을 고칠 때마다 날짜도 같이 고쳐 주세요 (최신 정보 신호)
   siteUrl: "https://yoowoong.github.io/dubai6/small-business-story/", // 공개 주소. 도메인을 바꾸면 여기만 고치고 node build.js // 공개 주소가 정해지면 입력 (예: "https://example.com/story/"). 비우면 canonical·sitemap 생략
   keywords: ["의정부 장어", "의정부 장어구이", "범골역 맛집", "의정부 보양식", "의정부 양갈비", "의정부 단체 회식", "의정부 가족 외식", "국내산 자포니카 장어"],
   cuisine: ["장어구이", "양갈비", "한식"],
@@ -90,7 +90,7 @@ window.STORE_CONTENT = {
 
   // ── 방문 통계 (구글 애널리틱스) ──────────────
   // 측정 ID(G-로 시작)를 받으면 아래에 넣고 node build.js 를 실행하세요. 비어 있으면 통계를 쓰지 않습니다.
-  analytics: { gaId: "" },
+  analytics: { gaId: "G-VFFXHQCBRW" },
 
   // ── 맛의 비결 ─────────────────────────────
   secrets: [
