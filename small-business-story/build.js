@@ -28,6 +28,7 @@ const telIntl = "+82-" + L.phone.replace(/^0/, "");
 const url = (c.siteUrl || "").trim();
 const desc = c.description || c.summary;
 const GA_ID = ((c.analytics && c.analytics.gaId) || "").trim();
+const evAttr = (n) => (GA_ID ? ` data-ev="${n}"` : "");
 const abs = (p) => (url ? new URL(p, url).href : p);
 const links = (c.links || []).filter((l) => l.url);
 
@@ -191,19 +192,19 @@ const spaceHtml = c.space ? `<p class="space-text">${esc(c.space.text)}</p><div 
 
 const reviewLinks = (c.reviewLinks || []).length
   ? `${c.reviewIntro ? `<p class="space-text">${esc(c.reviewIntro)}</p>` : ""}<div class="acts review-links">${c.reviewLinks.map((l) =>
-      `<a class="btn btn-ghost" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</div>`
+      `<a class="btn btn-ghost" href="${esc(l.url)}" target="_blank" rel="noopener"${evAttr("review_link_click")}>${esc(l.label)}</a>`).join("")}</div>`
   : "";
 const reviews = reviewLinks + `<div class="review-list" id="review-list">${c.reviews.map((r) =>
   `<blockquote class="review"><p>${esc(r.text)}</p><cite>${esc([r.author || "손님", r.date, r.visit].filter(Boolean).join(" · "))}</cite></blockquote>`).join("")}</div>`;
 
 const info = [["주소", L.address], ["찾아오기", L.howto], ["영업시간", L.hours], ["개업", L.opened], ["이용", L.extra]]
   .filter((r) => r[1]).map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")
-  + `<dt>전화</dt><dd><a href="tel:${tel}">${esc(L.phone)}</a></dd>`
+  + `<dt>전화</dt><dd><a href="tel:${tel}"${evAttr("call_click")}>${esc(L.phone)}</a></dd>`
   + ((L.otherMaps || []).length ? `<dt>지도</dt><dd class="chan">${[{ label: "네이버 지도", url: L.mapUrl }, ...L.otherMaps].filter((m) => m.url).map((m) => `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.label)}</a>`).join("")}</dd>` : "")
   + (links.length ? `<dt>채널</dt><dd class="chan">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</dd>` : "");
 const mapEmbed = L.googleEmbed ? `<div class="mapbox"><iframe src="${esc(L.googleEmbed)}" title="${esc(c.name)} 구글 지도" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : "";
 const location = `${mapEmbed}<address><dl class="info">${info}</dl></address>
-      <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a>${L.mapUrl ? `<a class="btn btn-ghost" href="${esc(L.mapUrl)}" target="_blank" rel="noopener">지도에서 보기</a>` : ""}</div>`;
+      <div class="acts"><a class="btn" href="tel:${tel}"${evAttr("call_click")}>전화하기</a>${L.mapUrl ? `<a class="btn btn-ghost" href="${esc(L.mapUrl)}" target="_blank" rel="noopener"${evAttr("map_click")}>지도에서 보기</a>` : ""}</div>`;
 
 const S = c.sections || {};
 
@@ -277,7 +278,7 @@ ${JSON.stringify(graph, null, 2)}
       <h1>${esc(c.pageTitle)}</h1>
       <p class="hero-tag">${esc(c.tagline)}</p>
       <p class="hero-sum">${esc(c.summary)}</p>
-      <div class="acts"><a class="btn" href="tel:${tel}">전화하기</a><a class="btn btn-ghost" href="#menu">메뉴 보기</a></div>
+      <div class="acts"><a class="btn" href="tel:${tel}"${evAttr("call_click")}>전화하기</a><a class="btn btn-ghost" href="#menu">메뉴 보기</a></div>
     </div>
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
