@@ -288,7 +288,6 @@ ${JSON.stringify(graph, null, 2)}
   </div></nav>
 ${D ? section("draw", "This month", D.title + (D.month ? " · " + D.month : ""), "", drawHtml) : ""}
 ${Cp ? section("coupon", Cp.eyebrow || "Coupon", Cp.title, "", couponHtml) : ""}
-${Lt ? section("letter", Lt.eyebrow || "Gift", Lt.title, "", letterHtml) : ""}
 ${section("highlights", "Why us", "이런 점이 좋아요", S.highlights, points)}
 ${c.secrets && c.secrets.length ? section("secrets", "Our craft", "맛의 비결", S.secrets, secretsHtml) : ""}
 ${news ? section("news", "News", "매장 소식", S.news, news) : ""}
@@ -296,6 +295,7 @@ ${section("menu", "Menu", "메뉴와 가격", S.menu, menuHtml())}
 ${c.space ? section("space", "Space", "매장 안내", S.space, spaceHtml) : ""}
 ${section("faq", "FAQ", "자주 묻는 질문", S.faq, faq)}
 ${showReviews ? section("reviews", "Reviews", "손님 후기", S.reviews, reviews) : ""}
+${Lt ? section("letter", Lt.eyebrow || "Gift", Lt.title, "", letterHtml) : ""}
 ${section("location", "Location", "오시는 길", S.location, location)}
   <footer class="foot"><div class="wrap"><p>${esc(c.name)}</p>${GA_ID ? `<p>방문 통계를 위해 구글 애널리틱스를 사용합니다.</p>` : ""}<p>최종 업데이트 <time datetime="${esc(c.lastUpdated)}">${esc(c.lastUpdated.replace(/-/g, "."))}</time></p></div></footer>
 </main>
