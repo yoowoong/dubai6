@@ -100,8 +100,8 @@ const restaurant = {
     { "@type": "LocationFeatureSpecification", name: "무료 주차 (건물 옆 주차장)", value: true },
     { "@type": "LocationFeatureSpecification", name: "포장 가능 (30분 전 전화 주문)", value: true },
     { "@type": "LocationFeatureSpecification", name: "아기의자 5개", value: true },
-    { "@type": "LocationFeatureSpecification", name: "대형룸 45인석", value: true },
-    { "@type": "LocationFeatureSpecification", name: "홀 88인석", value: true },
+    { "@type": "LocationFeatureSpecification", name: "대형룸 45석", value: true },
+    { "@type": "LocationFeatureSpecification", name: "홀 88석", value: true },
     { "@type": "LocationFeatureSpecification", name: "휠체어 이용 가능", value: true },
     { "@type": "LocationFeatureSpecification", name: "연중무휴", value: true },
   ],
@@ -233,6 +233,8 @@ const drawHtml = D ? (() => {
   if (D.notice) h += `<p class="note">${esc(D.notice)}</p>`;
   return h;
 })() : "";
+const Cp = c.coupon && c.coupon.enabled ? c.coupon : null;
+const couponHtml = Cp ? `<p class="draw-prize">${esc(Cp.prize)}</p><p class="space-text">${esc(Cp.text)}</p>${(Cp.conditions || []).length ? `<ul class="points">${Cp.conditions.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>` : ""}` : "";
 const Lt = c.letter && c.letter.enabled ? c.letter : null;
 const letterHtml = Lt ? `<p class="space-text">${esc(Lt.text)}</p><ul class="points">${Lt.points.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul><div class="acts"><a class="btn" href="${esc(Lt.url)}" target="_blank" rel="noopener"${ev("letter_click")}>${esc(Lt.cta)}</a></div><p class="note">${esc(Lt.note)}</p>` : "";
 const gtag = GA_ID ? `
@@ -282,9 +284,10 @@ ${JSON.stringify(graph, null, 2)}
     </div>
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
-    ${D ? `<a href="#draw">추첨</a>` : ""}<a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}<a href="#location">오시는 길</a>
+    ${D ? `<a href="#draw">추첨</a>` : ""}${Cp ? `<a href="#coupon">쿠폰</a>` : ""}<a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}${Lt ? `<a href="#letter">미래 선물</a>` : ""}<a href="#location">오시는 길</a>
   </div></nav>
 ${D ? section("draw", "This month", D.title + (D.month ? " · " + D.month : ""), "", drawHtml) : ""}
+${Cp ? section("coupon", Cp.eyebrow || "Coupon", Cp.title, "", couponHtml) : ""}
 ${Lt ? section("letter", Lt.eyebrow || "Gift", Lt.title, "", letterHtml) : ""}
 ${section("highlights", "Why us", "이런 점이 좋아요", S.highlights, points)}
 ${c.secrets && c.secrets.length ? section("secrets", "Our craft", "맛의 비결", S.secrets, secretsHtml) : ""}
