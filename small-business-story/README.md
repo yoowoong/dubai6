@@ -46,3 +46,16 @@
 1. analytics.google.com 에서 속성을 만들고 웹 데이터 스트림에 이 사이트 주소를 등록합니다.
 2. 측정 ID(`G-`로 시작)를 `content.js` 의 `analytics.gaId` 에 넣고 `node build.js` 를 실행합니다.
 3. 켜지면 페이지 아래에 통계 사용 안내가 자동으로 표시됩니다.
+
+## 홈 화면 추가 · 알림
+- `manifest.webmanifest`, `sw.js`, `result-reminder.ics` 는 `node build.js` 가 만듭니다. 직접 고치지 마세요.
+- 아이콘은 `icons/` 의 임시 디자인입니다. 로고를 받으면 같은 이름으로 바꿔 넣으세요(192, 512, maskable 512, 애플 180).
+- 홈 화면 추가: 안드로이드 크롬은 버튼 한 번, 아이폰 사파리는 안내 문구, 카카오톡 같은 앱 안 브라우저는 기본 브라우저로 열도록 안내합니다.
+- 캘린더 알림: `content.js` 의 `alerts.reminder` 에서 일시·문구를 고칩니다(한국 시간).
+- 푸시 알림(OneSignal) 켜기:
+  1. onesignal.com 에서 앱을 만들고 플랫폼은 Web, 사이트 주소는 `https://yoowoong.github.io` 로 입력합니다.
+  2. 앱 ID 를 `alerts.oneSignalAppId` 에 넣고 `node build.js` 를 실행해 올립니다.
+  3. 보낼 때는 OneSignal 의 Messages → New Push 에서 보냅니다(예약 발송 가능).
+- 알림 소리는 웹에서 지정할 수 없고 휴대폰 설정(무음, 방해 금지)을 따릅니다.
+- 아이폰은 홈 화면에 추가한 뒤 그 아이콘으로 열었을 때만 푸시를 받을 수 있습니다(iOS 16.4 이상).
+- 밤 9시~아침 8시 사이 광고성 정보 전송은 별도 동의가 필요하니, 야간 발송 전에 확인하세요.

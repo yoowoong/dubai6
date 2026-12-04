@@ -173,3 +173,13 @@ html { scroll-behavior: smooth; }
 .story #draw .note, .story #letter .note { margin-top: 16px; }
 .story #letter .points { margin-bottom: 4px; }
 .story #letter .space-text { margin-bottom: 20px; }
+
+/* ── 홈 화면 추가 · 알림 ── */
+.story [hidden] { display: none !important; }
+.story .alerts { margin-top: 28px; padding: 22px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 2px; }
+.story .alerts h3 { margin: 0 0 8px; font-size: 18px; }
+.story .alerts .space-text { margin-bottom: 16px; }
+.story .alerts .acts { margin-top: 0; }
+.story .alerts button.btn { cursor: pointer; }
+.story .alerts .note { margin-top: 12px; }
+.story .alerts .guide { padding: 12px 14px; border-left: 2px solid var(--accent); background: rgba(212,160,100,.08); color: var(--ink); }

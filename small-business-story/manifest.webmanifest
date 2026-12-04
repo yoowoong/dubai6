@@ -1,0 +1,31 @@
+{
+  "name": "의정부 장어 이야기",
+  "short_name": "팔팔장어",
+  "description": "해품장 팔팔장어 의정부점은 범골역에서 도보 약 5분 거리(경기도 의정부시 신흥로 184 1층)에 있는 장어 전문점입니다. 10~14개월 키운 국내산 토종 자포니카 장어를 하향식 로스터 무연화로에서 직접 구워 드리며, 홀 88석과 대형룸 45석을 갖추고 있습니다. 예약, 무료 주차, 포장이 가능하고 연중무휴입니다.",
+  "lang": "ko",
+  "start_url": "./?utm_source=pwa&utm_medium=homescreen",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12100e",
+  "theme_color": "#12100e",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -220,6 +220,28 @@ if (D && D.status === "done") {
   });
 }
 const ev = (name) => (GA_ID ? ` data-ev="${name}"` : "");
+// ───────── 홈 화면 추가 · 알림 ─────────
+const A = c.alerts && c.alerts.enabled ? c.alerts : null;
+const PUSH_ID = A ? (A.oneSignalAppId || "").trim() : "";
+const kstToDate = (s) => new Date(s + ":00+09:00");
+const pad2 = (n) => String(n).padStart(2, "0");
+const icsDate = (d) => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00Z`;
+const icsEsc = (t) => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+let reminderIcs = "", gcalUrl = "";
+if (A && A.reminder) {
+  const R = A.reminder, st = kstToDate(R.start), en = kstToDate(R.end);
+  const desc = R.description + (url ? " " + url : "");
+  reminderIcs = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//haepumjang-palpaljangeo//story//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:draw-${icsDate(st)}@haepumjang-palpaljangeo`, `DTSTAMP:${icsDate(new Date())}`,
+    `DTSTART:${icsDate(st)}`, `DTEND:${icsDate(en)}`, `SUMMARY:${icsEsc(R.title)}`, `DESCRIPTION:${icsEsc(desc)}`, `LOCATION:${icsEsc(R.location || "")}`,
+    ...(url ? [`URL:${url}`] : []),
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc(R.title)}`, "TRIGGER:PT0M", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR", "",
+  ].join("\r\n");
+  gcalUrl = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(R.title) + `&dates=${icsDate(st)}/${icsDate(en)}` + "&details=" + encodeURIComponent(desc) + "&location=" + encodeURIComponent(R.location || "");
+}
+const panelHtml = A ? `<div class="alerts"><h3>${esc(A.title)}</h3><p class="space-text">${esc(A.text)}</p><div class="acts"><button type="button" class="btn" data-pwa="install"${ev("install_click")}>홈 화면에 추가</button>${D && D.status === "upcoming" && reminderIcs ? `<a class="btn btn-ghost" href="result-reminder.ics"${ev("calendar_click")}>${esc(A.reminder.label)}</a>` : ""}${D && D.status === "upcoming" && PUSH_ID ? `<button type="button" class="btn btn-ghost" data-pwa="push" hidden${ev("push_click")}>푸시 알림 받기</button>` : ""}</div><p class="note" data-pwa="status" role="status"></p><p class="note guide" data-pwa="guide" hidden></p>${D && D.status === "upcoming" && gcalUrl ? `<p class="note">구글 캘린더를 쓰신다면 <a href="${esc(gcalUrl)}" target="_blank" rel="noopener"${ev("gcal_click")}>여기를 눌러 추가</a>하세요.</p>` : ""}${PUSH_ID && D && D.status === "upcoming" ? `<p class="note">${esc(A.pushNote)}</p>` : ""}</div>` : "";
 const drawHtml = D ? (() => {
   let h = `<p class="draw-prize">${esc(D.prize)}</p>`;
   if (D.status === "done") {
@@ -230,6 +252,7 @@ const drawHtml = D ? (() => {
   } else {
     h += `<dl class="info draw-facts">${D.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join("")}</dl>`;
   }
+  h += panelHtml;
   if (D.notice) h += `<p class="note">${esc(D.notice)}</p>`;
   return h;
 })() : "";
@@ -253,7 +276,12 @@ const html = `<!DOCTYPE html>
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(desc)}">
   <meta name="keywords" content="${esc(c.keywords.join(", "))}">
-  <meta name="theme-color" content="#12100e">
+  <meta name="theme-color" content="${esc((c.pwa && c.pwa.themeColor) || "#12100e")}">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="${esc((c.pwa && c.pwa.shortName) || "")}">
   ${url ? `<link rel="canonical" href="${esc(url)}">` : ""}
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ko_KR">
@@ -299,8 +327,10 @@ ${Lt ? section("letter", Lt.eyebrow || "Gift", Lt.title, "", letterHtml) : ""}
 ${section("location", "Location", "오시는 길", S.location, location)}
   <footer class="foot"><div class="wrap"><p>${esc(c.name)}</p>${GA_ID ? `<p>방문 통계를 위해 구글 애널리틱스를 사용합니다.</p>` : ""}<p>최종 업데이트 <time datetime="${esc(c.lastUpdated)}">${esc(c.lastUpdated.replace(/-/g, "."))}</time></p></div></footer>
 </main>
+<script>window.STORE_PWA=${JSON.stringify({ push: PUSH_ID ? { appId: PUSH_ID } : null })};</script>
 <script src="content.js"></script>
 <script src="reviews.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>
 `;
@@ -362,4 +392,22 @@ if (url) {
   fs.writeFileSync(path.join(dir, "sitemap.xml"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${esc(url)}</loc><lastmod>${c.lastUpdated}</lastmod></url>\n</urlset>\n`);
 }
+// manifest / service worker / 캘린더 파일
+const P = c.pwa || {};
+fs.writeFileSync(path.join(dir, "manifest.webmanifest"), JSON.stringify({
+  name: P.name || c.pageTitle, short_name: P.shortName || c.name, description: desc, lang: "ko",
+  start_url: "./?utm_source=pwa&utm_medium=homescreen", scope: "./", display: "standalone",
+  background_color: P.themeColor || "#12100e", theme_color: P.themeColor || "#12100e",
+  icons: [
+    { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+}, null, 2) + "\n");
+fs.writeFileSync(path.join(dir, "sw.js"),
+  `/* 자동 생성 파일(build.js). 최신 내용을 항상 보여 주도록 캐시를 쓰지 않습니다. */\n` +
+  (PUSH_ID ? `try { importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js"); } catch (e) {}\n` : "") +
+  `self.addEventListener("install", () => self.skipWaiting());\nself.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));\n` +
+  `self.addEventListener("fetch", (e) => { if (e.request.mode === "navigate") e.respondWith(fetch(e.request)); });\n`);
+if (reminderIcs) fs.writeFileSync(path.join(dir, "result-reminder.ics"), reminderIcs);
 console.log("built: index.html, llms.txt, facts.json, robots.txt" + (url ? ", sitemap.xml" : ""));
