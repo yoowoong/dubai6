@@ -4,17 +4,17 @@ PRODID:-//haepumjang-palpaljangeo//story//KO
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
-UID:draw-20261231T123000Z@haepumjang-palpaljangeo
-DTSTAMP:20261204T042200Z
-DTSTART:20261231T123000Z
-DTEND:20261231T130000Z
-SUMMARY:해품장 팔팔장어 공개 추첨
-DESCRIPTION:공개 추첨 결과는 의정부 장어 이야기 페이지에서 확인하세요. 결과가 올라오는 시각은 밤 사이 달라질 수 있습니다. https://yoowoong.github.io/dubai6/small-business-story/
+UID:draw-20270101T030000Z@haepumjang-palpaljangeo
+DTSTAMP:20261204T051300Z
+DTSTART:20270101T030000Z
+DTEND:20270101T033000Z
+SUMMARY:해품장 팔팔장어 공개 추첨 결과
+DESCRIPTION:해품장 팔팔장어 12월 공개 추첨 결과를 의정부 장어 이야기 페이지에서 확인하세요. https://yoowoong.github.io/dubai6/small-business-story/
 LOCATION:해품장 팔팔장어 의정부점
 URL:https://yoowoong.github.io/dubai6/small-business-story/
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:해품장 팔팔장어 공개 추첨
+DESCRIPTION:해품장 팔팔장어 공개 추첨 결과
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
