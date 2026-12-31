@@ -251,6 +251,7 @@ const drawHtml = D ? (() => {
     }
     if (D.videoUrl) h += `<div class="acts"><a class="btn" href="${esc(D.videoUrl)}" target="_blank" rel="noopener"${ev("draw_video")}>추첨 영상 보기</a></div>`;
     h += `<ul class="winners">${(D.winners || []).map((w) => `<li><strong>${esc(w.name)}</strong><span>${esc(w.phone)}</span></li>`).join("")}</ul>`;
+    if (D.slipsImage) h += `<figure class="drawslips"><img src="${esc(D.slipsImage)}" alt="${esc(D.slipsAlt || "당첨 응모지")}" loading="lazy">${D.slipsCaption ? `<figcaption>${esc(D.slipsCaption)}</figcaption>` : ""}</figure>`;
     if (D.nextText) h += `<p class="note">${esc(D.nextText)}</p>`;
   } else {
     h += `<dl class="info draw-facts">${D.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join("")}</dl>`;

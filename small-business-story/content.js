@@ -70,6 +70,10 @@ window.STORE_CONTENT = {
     videoPoster: "media/draw-2612-poster.jpg", // 재생 전에 보이는 그림
     videoCaption: "12월 31일 매장에서 진행한 공개 추첨 영상입니다. (소리 없음)",
     videoUrl: "",      // 유튜브 같은 외부 영상 링크가 있으면 여기에
+    // 당첨 응모지 사진: 이름은 성 한 글자, 번호는 마지막 2자리만 남기고 가린 사진만 넣으세요.
+    slipsImage: "media/draw-2612-slips.jpg",
+    slipsAlt: "추첨함에서 뽑은 당첨 응모지 5장. 이름과 전화번호는 일부만 보이도록 가렸습니다.",
+    slipsCaption: "당첨 응모지 (개인정보 보호를 위해 이름과 전화번호를 가렸습니다)",
     winners: [
       { name: "이○○", phone: "010-****-**39" },
       { name: "이○○", phone: "010-****-**98" },
