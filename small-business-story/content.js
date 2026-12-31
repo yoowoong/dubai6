@@ -13,7 +13,7 @@ window.STORE_CONTENT = {
   description:
     "해품장 팔팔장어 의정부점은 범골역에서 도보 약 5분 거리(경기도 의정부시 신흥로 184 1층)에 있는 장어 전문점입니다. 10~14개월 키운 국내산 토종 자포니카 장어를 하향식 로스터 무연화로에서 직접 구워 드리며, 홀 88석과 대형룸 45석을 갖추고 있습니다. 예약, 무료 주차, 포장이 가능하고 연중무휴입니다.",
   foundingDate: "2021-03-25", // 개업일
-  lastUpdated: "2026-12-04", // 내용을 고칠 때마다 날짜도 같이 고쳐 주세요 (최신 정보 신호)
+  lastUpdated: "2026-12-31", // 내용을 고칠 때마다 날짜도 같이 고쳐 주세요 (최신 정보 신호)
   siteUrl: "https://yoowoong.github.io/dubai6/small-business-story/", // 공개 주소. 도메인을 바꾸면 여기만 고치고 node build.js // 공개 주소가 정해지면 입력 (예: "https://example.com/story/"). 비우면 canonical·sitemap 생략
   keywords: ["의정부 장어", "의정부 장어구이", "범골역 맛집", "의정부 보양식", "의정부 양갈비", "의정부 단체 회식", "의정부 가족 외식", "국내산 자포니카 장어"],
   cuisine: ["장어구이", "양갈비", "한식"],
@@ -56,7 +56,7 @@ window.STORE_CONTENT = {
     enabled: true,
     title: "이달의 공개 추첨",
     month: "12월",
-    status: "upcoming", // "upcoming"(추첨 전) | "done"(결과 발표)
+    status: "done", // "upcoming"(추첨 전) | "done"(결과 발표)
     prize: "손님 5명에게 10만 원 식사권",
     facts: [
       { label: "응모 방법", value: "매장에 비치된 응모지에 이름과 전화번호를 적어 추첨함에 넣어 주세요." },
@@ -66,9 +66,22 @@ window.STORE_CONTENT = {
       { label: "당첨 안내", value: "당첨되신 분께 매장에서 직접 전화드립니다." },
     ],
     notice: "응모지의 이름·전화번호는 추첨과 당첨 연락에만 쓰고 추첨 후 파기합니다. 당첨자는 이름 일부가 공개됩니다.",
-    videoUrl: "",      // 추첨 영상(유튜브 일부 공개) 링크
-    winners: [],       // [{ name: "김○○", phone: "010-****-**34" }]
-    resultNote: "",    // 결과 화면에 덧붙일 말
+    videoFile: "media/draw-2612.mp4",          // 사이트 안에 올린 영상 파일 (소리 없음)
+    videoPoster: "media/draw-2612-poster.jpg", // 재생 전에 보이는 그림
+    videoCaption: "12월 31일 매장에서 진행한 공개 추첨 영상입니다. (소리 없음)",
+    videoUrl: "",      // 유튜브 같은 외부 영상 링크가 있으면 여기에
+    // 당첨 응모지 사진: 이름은 성 한 글자, 번호는 마지막 2자리만 남기고 가린 사진만 넣으세요.
+    slipsImage: "media/draw-2612-slips.jpg",
+    slipsAlt: "추첨함에서 뽑은 당첨 응모지 5장. 이름과 전화번호는 일부만 보이도록 가렸습니다.",
+    slipsCaption: "당첨 응모지 (개인정보 보호를 위해 이름과 전화번호를 가렸습니다)",
+    winners: [
+      { name: "이○○", phone: "010-****-**39" },
+      { name: "이○○", phone: "010-****-**98" },
+      { name: "한○○", phone: "010-****-**30" },
+      { name: "이○○", phone: "010-****-**10" },
+      { name: "윤○○", phone: "010-****-**83" },
+    ],
+    resultNote: "당첨되신 분께는 매장에서 직접 전화드립니다.",    // 결과 화면에 덧붙일 말
     nextText: "다음 달도 응모해 주세요.",
   },
 
@@ -110,6 +123,8 @@ window.STORE_CONTENT = {
     enabled: true,
     title: "결과를 놓치지 않으려면",
     text: "홈 화면에 추가해 두면 앱처럼 바로 열립니다. 추첨 결과는 1월 1일 낮 12시에 알림으로 받으실 수 있습니다.",
+    titleDone: "다음 소식도 바로 열어 보세요",
+    textDone: "홈 화면에 추가해 두면 앱처럼 바로 열립니다. 다음 달 추첨 소식도 여기서 확인하실 수 있습니다.",
     reminder: {
       label: "1월 1일 낮 12시 결과 알림 (캘린더에 추가)",
       title: "해품장 팔팔장어 공개 추첨 결과",

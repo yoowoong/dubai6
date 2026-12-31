@@ -241,13 +241,17 @@ if (A && A.reminder) {
   ].join("\r\n");
   gcalUrl = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(R.title) + `&dates=${icsDate(st)}/${icsDate(en)}` + "&details=" + encodeURIComponent(desc) + "&location=" + encodeURIComponent(R.location || "");
 }
-const panelHtml = A ? `<div class="alerts"><h3>${esc(A.title)}</h3><p class="space-text">${esc(A.text)}</p><div class="acts"><button type="button" class="btn" data-pwa="install"${ev("install_click")}>홈 화면에 추가</button>${D && D.status === "upcoming" && reminderIcs ? `<a class="btn btn-ghost" href="result-reminder.ics"${ev("calendar_click")}>${esc(A.reminder.label)}</a>` : ""}${D && D.status === "upcoming" && PUSH_ID ? `<button type="button" class="btn btn-ghost" data-pwa="push" hidden${ev("push_click")}>푸시 알림 받기</button>` : ""}</div><p class="note" data-pwa="status" role="status"></p><p class="note guide" data-pwa="guide" hidden></p>${D && D.status === "upcoming" && gcalUrl ? `<p class="note">구글 캘린더를 쓰신다면 <a href="${esc(gcalUrl)}" target="_blank" rel="noopener"${ev("gcal_click")}>여기를 눌러 추가</a>하세요.</p>` : ""}${PUSH_ID && D && D.status === "upcoming" ? `<p class="note">${esc(A.pushNote)}</p>` : ""}</div>` : "";
+const panelHtml = A ? `<div class="alerts"><h3>${esc(D && D.status === "done" && A.titleDone ? A.titleDone : A.title)}</h3><p class="space-text">${esc(D && D.status === "done" && A.textDone ? A.textDone : A.text)}</p><div class="acts"><button type="button" class="btn" data-pwa="install"${ev("install_click")}>홈 화면에 추가</button>${D && D.status === "upcoming" && reminderIcs ? `<a class="btn btn-ghost" href="result-reminder.ics"${ev("calendar_click")}>${esc(A.reminder.label)}</a>` : ""}${D && D.status === "upcoming" && PUSH_ID ? `<button type="button" class="btn btn-ghost" data-pwa="push" hidden${ev("push_click")}>푸시 알림 받기</button>` : ""}</div><p class="note" data-pwa="status" role="status"></p><p class="note guide" data-pwa="guide" hidden></p>${D && D.status === "upcoming" && gcalUrl ? `<p class="note">구글 캘린더를 쓰신다면 <a href="${esc(gcalUrl)}" target="_blank" rel="noopener"${ev("gcal_click")}>여기를 눌러 추가</a>하세요.</p>` : ""}${PUSH_ID && D && D.status === "upcoming" ? `<p class="note">${esc(A.pushNote)}</p>` : ""}</div>` : "";
 const drawHtml = D ? (() => {
   let h = `<p class="draw-prize">${esc(D.prize)}</p>`;
   if (D.status === "done") {
     h += `<p class="space-text">${esc(D.month)} 공개 추첨 결과입니다.${D.resultNote ? " " + esc(D.resultNote) : ""}</p>`;
+    if (D.videoFile) {
+      h += `<figure class="drawvideo"><video controls playsinline preload="metadata"${D.videoPoster ? ` poster="${esc(D.videoPoster)}"` : ""}><source src="${esc(D.videoFile)}" type="video/mp4">영상을 재생할 수 없는 환경입니다. <a href="${esc(D.videoFile)}">영상 파일 열기</a></video>${D.videoCaption ? `<figcaption>${esc(D.videoCaption)}</figcaption>` : ""}</figure>`;
+    }
     if (D.videoUrl) h += `<div class="acts"><a class="btn" href="${esc(D.videoUrl)}" target="_blank" rel="noopener"${ev("draw_video")}>추첨 영상 보기</a></div>`;
     h += `<ul class="winners">${(D.winners || []).map((w) => `<li><strong>${esc(w.name)}</strong><span>${esc(w.phone)}</span></li>`).join("")}</ul>`;
+    if (D.slipsImage) h += `<figure class="drawslips"><img src="${esc(D.slipsImage)}" alt="${esc(D.slipsAlt || "당첨 응모지")}" loading="lazy">${D.slipsCaption ? `<figcaption>${esc(D.slipsCaption)}</figcaption>` : ""}</figure>`;
     if (D.nextText) h += `<p class="note">${esc(D.nextText)}</p>`;
   } else {
     h += `<dl class="info draw-facts">${D.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join("")}</dl>`;
