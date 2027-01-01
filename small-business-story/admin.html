@@ -18,6 +18,10 @@
     .adm .msg { margin-top: 12px; padding: 12px 14px; border-left: 2px solid var(--accent); background: rgba(212,160,100,.08); font-size: 14px; white-space: pre-line; }
     .adm .msg:empty { display: none; }
     .adm .news li { grid-template-columns: 1fr auto; align-items: center; }
+    .adm .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .adm .thumbs figure { position: relative; margin: 0; width: 88px; height: 88px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .adm .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .adm .thumbs button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(0,0,0,.7); color: #fff; font-size: 14px; cursor: pointer; }
     .adm .news .del { grid-row: span 3; min-height: 36px; padding: 0 12px; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; font: 500 13px/1 var(--sans); cursor: pointer; }
   </style>
 </head>
@@ -58,6 +62,10 @@
         <label for="b">내용</label>
         <textarea id="b" maxlength="200" placeholder="예: 1월 4일(토) 저녁 5시~8시, 방문 손님께 양갈비를 20% 할인해 드립니다."></textarea>
         <p class="count"><span id="bc">0</span>/200</p>
+        <label for="photos">사진 (최대 3장)</label>
+        <input id="photos" type="file" accept="image/*" multiple>
+        <div class="thumbs" id="thumbs"></div>
+        <p class="note">사진은 올리기 전에 작게 줄여서 저장합니다. 알림에는 글만 가고, 알림을 누르면 사진과 함께 소식이 열립니다.</p>
         <div class="acts">
           <button type="button" class="btn" id="btn-send">보내기 (소식란 올리기 + 손님 알림)</button>
           <button type="button" class="btn btn-ghost" id="btn-test">이 휴대폰으로만 시험 알림 보내기</button>
@@ -94,7 +102,37 @@
   var FCM = "https://fcm.googleapis.com/v1/projects/" + F.projectId + "/messages:send";
   // 소식·손님 수는 파이어베이스 로그인(구글 계정 확인)만으로 됩니다. 알림 보내기만 구글 권한 1개가 더 필요합니다.
   var SCOPES = ["https://www.googleapis.com/auth/firebase.messaging"];
-  var token = null, tokenAt = 0, tokens = [];
+  var token = null, tokenAt = 0, tokens = [], photos = [];
+  // 알림 보내기용 구글 권한은 약 1시간 유효: 이 기기에만 잠시 기억해 두고 다시 묻지 않음
+  try { var saved = JSON.parse(localStorage.getItem("palpal_fcm_tok") || "null"); if (saved && Date.now() - saved.at < 50 * 60 * 1000) { token = saved.t; tokenAt = saved.at; } } catch (e) {}
+  function keepToken(t) { token = t; tokenAt = Date.now(); try { localStorage.setItem("palpal_fcm_tok", JSON.stringify({ t: t, at: tokenAt })); } catch (e) {} }
+  function provider(email) {
+    var p = new firebase.auth.GoogleAuthProvider();
+    SCOPES.forEach(function (s) { p.addScope(s); });
+    p.setCustomParameters(email ? { login_hint: email } : { prompt: "select_account" });
+    return p;
+  }
+  // 알림 보낼 때만 필요한 권한. 단추를 누른 그 순간에 불러야 팝업이 막히지 않음
+  var pending = null;
+  function fcmToken() {
+    if (token && Date.now() - tokenAt < 50 * 60 * 1000) return Promise.resolve(token);
+    if (pending) return pending;
+    var u = firebase.auth().currentUser;
+    if (!u) return Promise.reject(new Error("login"));
+    pending = u.reauthenticateWithPopup(provider(u.email)).then(function (res) {
+      var t = res.credential && res.credential.accessToken;
+      if (!t) throw new Error("login");
+      keepToken(t); checkScope(t); return t;
+    });
+    pending.then(function () { pending = null; }, function () { pending = null; });
+    return pending;
+  }
+  function checkScope(t) {
+    fetch("https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(t)).then(function (r) { return r.json(); }).then(function (ti) {
+      var sc = (ti && ti.scope) || "";
+      if (SCOPES.some(function (x) { return sc.indexOf(x) < 0; })) { token = null; try { localStorage.removeItem("palpal_fcm_tok"); } catch (e) {} say("err", "알림 보내기 권한이 체크되지 않아 알림은 못 보냅니다. 다시 보낼 때 나오는 구글 창에서 'Firebase 클라우드 메시지' 항목을 체크해 주세요."); }
+    }).catch(function () {});
+  }
 
   function load(src) { return new Promise(function (a, b) { var s = document.createElement("script"); s.src = src; s.onload = a; s.onerror = b; document.head.appendChild(s); }); }
   var g = "https://www.gstatic.com/firebasejs/" + VER + "/";
@@ -118,10 +156,7 @@
 
   function say(id, t) { $(id).textContent = t || ""; }
   function bearer(url) {
-    if (url.indexOf(FCM) === 0) {
-      if (!token || Date.now() - tokenAt > 50 * 60 * 1000) return Promise.reject(new Error("login"));
-      return Promise.resolve(token);
-    }
+    if (url.indexOf(FCM) === 0) return fcmToken();
     var u = window.firebase && firebase.auth().currentUser;
     if (!u) return Promise.reject(new Error("login"));
     return u.getIdToken();
@@ -144,24 +179,21 @@
     return "문제가 생겼습니다: " + (e && e.message) + (d ? " / " + d : "");
   }
 
+  function showApp(u) {
+    $("who").textContent = (u && u.email ? u.email : "") + " 로그인";
+    $("login").hidden = true; $("app").hidden = false;
+    refresh();
+  }
+  // 한 번 로그인하면 이 기기(이 브라우저)에 로그인이 남아 다음엔 바로 열림
   function login() {
     say("login-msg", "");
-    ready.then(function (auth) {
-      var p = new firebase.auth.GoogleAuthProvider();
-      SCOPES.forEach(function (s) { p.addScope(s); });
-      p.setCustomParameters({ prompt: "select_account consent" });
-      return auth.signInWithPopup(p);
-    }).then(function (res) {
-      token = res.credential && res.credential.accessToken; tokenAt = Date.now();
-      if (!token) throw new Error("token");
-      $("who").textContent = (res.user && res.user.email ? res.user.email : "") + " 로그인";
-      $("login").hidden = true; $("app").hidden = false;
-      fetch("https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(token)).then(function (r) { return r.json(); }).then(function (ti) {
-        var sc = (ti && ti.scope) || "";
-        var miss = SCOPES.filter(function (x) { return sc.indexOf(x) < 0; });
-        if (miss.length) say("err", "소식 올리기와 손님 수 보기는 됩니다. 다만 알림 보내기 권한이 체크되지 않아 알림은 못 보냅니다. 로그아웃 후 다시 로그인하면서 'Firebase 클라우드 메시지' 항목을 체크해 주세요.");
-      }).catch(function () {});
-      refresh();
+    var auth = window.firebase && firebase.apps.length ? firebase.auth() : null;
+    if (!auth) { say("login-msg", "잠시 후 다시 눌러 주세요."); return; }
+    auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+    auth.signInWithPopup(provider()).then(function (res) {
+      var t = res.credential && res.credential.accessToken;
+      if (t) { keepToken(t); checkScope(t); }
+      showApp(res.user);
     }).catch(function (e) { say("login-msg", "로그인하지 못했습니다. " + (e && e.message ? e.message : "")); });
   }
 
@@ -176,7 +208,7 @@
     return page();
   }
   function listNews() {
-    return api(DOCS + ":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "news" }], orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }], limit: 10 } }) })
+    return api(DOCS + ":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { select: { fields: [{ fieldPath: "title" }, { fieldPath: "text" }, { fieldPath: "createdAt" }, { fieldPath: "sent" }, { fieldPath: "imgN" }] }, from: [{ collectionId: "news" }], orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }], limit: 10 } }) })
       .then(function (rows) {
         var ul = $("list"); ul.innerHTML = "";
         (rows || []).forEach(function (r) {
@@ -185,7 +217,7 @@
           var d = f.createdAt ? new Date(f.createdAt.timestampValue) : null;
           var t = document.createElement("time"); t.textContent = d ? d.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : ""; li.appendChild(t);
           var s = document.createElement("strong"); s.textContent = f.title ? f.title.stringValue : ""; li.appendChild(s);
-          var sp = document.createElement("span"); sp.textContent = (f.text ? f.text.stringValue : "") + (f.sent ? "  · 알림 " + f.sent.integerValue + "명" : ""); li.appendChild(sp);
+          var sp = document.createElement("span"); sp.textContent = (f.text ? f.text.stringValue : "") + (f.imgN && +f.imgN.integerValue ? "  · 사진 " + f.imgN.integerValue + "장" : "") + (f.sent ? "  · 알림 " + f.sent.integerValue + "명" : ""); li.appendChild(sp);
           var del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "내리기";
           del.onclick = function () {
             if (!confirm("이 소식을 손님 페이지에서 내릴까요? (이미 보낸 알림은 취소되지 않습니다)")) return;
@@ -225,11 +257,12 @@
     var n = tokens.length;
     if (!confirm("아래 소식을 손님 페이지 '소식'에 올리고, 알림을 켠 손님 " + n + "명에게 보냅니다.\n\n제목: " + v.t + "\n내용: " + (v.b || "(없음)") + "\n\n보낼까요?")) return;
     var btn = this; btn.disabled = true; say("send-msg", "올리는 중…");
+    if (n) fcmToken().catch(function () {});
     var id = Array.from(crypto.getRandomValues(new Uint8Array(12)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
     var docName = "projects/" + F.projectId + "/databases/(default)/documents/news/" + id;
     // 소식 저장 (시간은 서버 시간으로 기록)
     api(DOCS + ":commit", { method: "POST", body: JSON.stringify({ writes: [{
-      update: { name: docName, fields: { title: { stringValue: v.t }, text: { stringValue: v.b } } },
+      update: { name: docName, fields: { title: { stringValue: v.t }, text: { stringValue: v.b }, imgN: { integerValue: String(photos.length) }, images: { arrayValue: { values: photos.map(function (d) { return { stringValue: d }; }) } } } },
       updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }],
       currentDocument: { exists: false },
     }] }) })
@@ -248,7 +281,7 @@
         return Promise.all(workers).then(function () {
           api(DOCS + ":commit", { method: "POST", body: JSON.stringify({ writes: [{ update: { name: docName, fields: { sent: { integerValue: String(sent) } } }, updateMask: { fieldPaths: ["sent"] } }] }) }).catch(function () {});
           say("send-msg", "완료: 소식란에 올리고 " + sent + "명에게 알림을 보냈습니다." + (removed ? "\n알림을 끈 기기 " + removed + "개는 목록에서 뺐습니다." : "") + (fail - removed > 0 ? "\n" + (fail - removed) + "건은 보내지 못했습니다." : ""));
-          $("t").value = ""; $("b").value = ""; count();
+          $("t").value = ""; $("b").value = ""; photos = []; drawThumbs(); count();
           refresh();
         });
       })
@@ -275,6 +308,7 @@
     var v = fields(); if (!v) return;
     if (!("Notification" in window) || !("serviceWorker" in navigator)) { say("send-msg", "이 브라우저는 알림을 받을 수 없습니다."); return; }
     var btn = this;
+    var pre = fcmToken(); pre.catch(function () {});
     var ask = Notification.permission === "granted" ? Promise.resolve("granted") : Notification.requestPermission();
     btn.disabled = true; say("send-msg", "이 기기 알림 준비 중…");
     ask.then(function (p) {
@@ -285,7 +319,7 @@
       return firebase.messaging().getToken(o);
     }).then(function (tok) {
       arrived = false;
-      return pushOne(tok, "[시험] " + v.t, v.b);
+      return pushOne(tok, "[시험] " + v.t, v.b + (photos.length ? " (사진 " + photos.length + "장)" : ""));
     }).then(function (res) {
       say("send-msg", "이 기기로만 시험 알림을 보냈습니다(구글 접수 완료). 손님에게는 가지 않았고, 소식란에도 올라가지 않았습니다.");
       setTimeout(function () {
@@ -298,8 +332,47 @@
   function count() { $("tc").textContent = $("t").value.length; $("bc").textContent = $("b").value.length; }
   $("t").oninput = count; $("b").oninput = count;
   $("btn-login").onclick = login;
-  $("btn-logout").onclick = function () { token = null; say("err", ""); ready.then(function (a) { return a.signOut(); }); $("app").hidden = true; $("login").hidden = false; };
-  $("login").hidden = false;
+  $("btn-logout").onclick = function () { token = null; try { localStorage.removeItem("palpal_fcm_tok"); } catch (e) {} say("err", ""); ready.then(function (a) { return a.signOut(); }); $("app").hidden = true; $("login").hidden = false; };
+  // 사진 고르기: 최대 3장, 올리기 전에 줄임(긴 변 800px, 장당 약 250KB 이하)
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var M = 800, w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, M / Math.max(w, h));
+        var c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var q = 0.75, d = c.toDataURL("image/jpeg", q);
+        while (d.length > 250000 && q > 0.35) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }
+        ok(d);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); no(new Error("이 사진은 열 수 없습니다. 다른 사진을 골라 주세요.")); };
+      im.src = url;
+    });
+  }
+  function drawThumbs() {
+    var box = $("thumbs"); box.innerHTML = "";
+    photos.forEach(function (d, i) {
+      var f = document.createElement("figure"), im = document.createElement("img"), x = document.createElement("button");
+      im.src = d; im.alt = "사진 " + (i + 1); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "사진 " + (i + 1) + " 빼기");
+      x.onclick = function () { photos.splice(i, 1); drawThumbs(); };
+      f.appendChild(im); f.appendChild(x); box.appendChild(f);
+    });
+  }
+  $("photos").onchange = function () {
+    var files = [].slice.call(this.files || []); this.value = "";
+    var room = 3 - photos.length;
+    if (files.length > room) say("send-msg", "사진은 3장까지 넣을 수 있어요. 앞의 " + Math.max(room, 0) + "장만 넣었습니다.");
+    files.slice(0, Math.max(room, 0)).reduce(function (p, f) {
+      return p.then(function () { return shrink(f).then(function (d) { photos.push(d); drawThumbs(); }); });
+    }, Promise.resolve()).catch(function (e) { say("send-msg", e.message); });
+  };
+
+  ready.then(function (auth) {
+    auth.onAuthStateChanged(function (u) {
+      if (u) showApp(u); else { $("app").hidden = true; $("login").hidden = false; }
+    });
+  }).catch(function () { $("login").hidden = false; });
 })();
 </script>
 </body>

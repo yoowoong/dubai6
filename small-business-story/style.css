@@ -225,3 +225,5 @@ html { scroll-behavior: smooth; }
 .story .alerts .push-line { margin: 16px 0 0; color: var(--ink); font-size: 14px; }
 .story .alerts .btn-bell[disabled] { opacity: .7; cursor: default; }
 .story .news li.news-live strong { color: var(--accent); }
+.story .news .news-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+.story .news .news-photos img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; display: block; }
