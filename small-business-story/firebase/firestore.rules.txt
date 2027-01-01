@@ -1,0 +1,19 @@
+// 의정부 장어 이야기 · 소식 알림용 파이어스토어 규칙 (기존 규칙이 있으면 match 두 개만 안에 더하세요)
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 매장 소식: 누구나 읽기만. 쓰기는 관리자 화면(프로젝트 권한 있는 구글 계정)만 가능 — 규칙으로는 막아 둠
+    match /news/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // 손님 알림 토큰: 새로 넣기만 가능. 읽기·고치기·지우기 불가. 이름·전화번호 없음
+    match /pushTokens/{token} {
+      allow create: if request.resource.data.keys().hasOnly(['token', 'createdAt'])
+        && request.resource.data.token == token
+        && token.size() < 400
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+  }
+}

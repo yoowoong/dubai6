@@ -148,8 +148,8 @@ const section = (id, eyebrow, title, lede, inner) => `
 const points = `<ul class="points">${c.highlights
   .map((h) => `<li><strong>${esc(h.title)}</strong><span>${esc(h.text)}</span></li>`).join("")}</ul>`;
 
-const news = c.news && c.news.length
-  ? `<ul class="news">${c.news.map((n) =>
+const news = (c.news && c.news.length) || (c.push && c.push.enabled)
+  ? `<ul class="news" id="news-list">${c.news.map((n) =>
       `<li>${n.date ? `<time datetime="${esc(n.date)}">${esc(n.date)}</time>` : ""}<strong>${esc(n.title)}</strong>${n.text ? `<span>${esc(n.text)}</span>` : ""}</li>`).join("")}</ul>`
   : "";
 
@@ -223,6 +223,10 @@ const ev = (name) => (GA_ID ? ` data-ev="${name}"` : "");
 // ───────── 홈 화면 추가 · 알림 ─────────
 const A = c.alerts && c.alerts.enabled ? c.alerts : null;
 const PUSH_ID = A ? (A.oneSignalAppId || "").trim() : "";
+// 소식 알림 (파이어베이스 클라우드 메시징). firebase 설정이 비어 있으면 단추가 나타나지 않습니다.
+const PU = c.push && c.push.enabled ? c.push : null;
+const FB = PU && PU.firebase && PU.firebase.apiKey && PU.firebase.projectId && PU.firebase.messagingSenderId && PU.firebase.appId ? PU.firebase : null;
+const FB_VER = "10.12.2";
 const kstToDate = (s) => new Date(s + ":00+09:00");
 const pad2 = (n) => String(n).padStart(2, "0");
 const icsDate = (d) => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00Z`;
@@ -241,7 +245,7 @@ if (A && A.reminder) {
   ].join("\r\n");
   gcalUrl = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(R.title) + `&dates=${icsDate(st)}/${icsDate(en)}` + "&details=" + encodeURIComponent(desc) + "&location=" + encodeURIComponent(R.location || "");
 }
-const panelHtml = A ? `<div class="alerts"><h3>${esc(D && D.status === "done" && A.titleDone ? A.titleDone : A.title)}</h3><p class="space-text">${esc(D && D.status === "done" && A.textDone ? A.textDone : A.text)}</p><div class="acts"><button type="button" class="btn" data-pwa="install"${ev("install_click")}>홈 화면에 추가</button>${D && D.status === "upcoming" && reminderIcs ? `<a class="btn btn-ghost" href="result-reminder.ics"${ev("calendar_click")}>${esc(A.reminder.label)}</a>` : ""}${D && D.status === "upcoming" && PUSH_ID ? `<button type="button" class="btn btn-ghost" data-pwa="push" hidden${ev("push_click")}>푸시 알림 받기</button>` : ""}</div><p class="note" data-pwa="status" role="status"></p><p class="note guide" data-pwa="guide" hidden></p>${D && D.status === "upcoming" && gcalUrl ? `<p class="note">구글 캘린더를 쓰신다면 <a href="${esc(gcalUrl)}" target="_blank" rel="noopener"${ev("gcal_click")}>여기를 눌러 추가</a>하세요.</p>` : ""}${PUSH_ID && D && D.status === "upcoming" ? `<p class="note">${esc(A.pushNote)}</p>` : ""}</div>` : "";
+const panelHtml = A ? `<div class="alerts"><p class="space-text">${esc(D && D.status === "done" && A.textDone ? A.textDone : A.text)}</p><div class="acts"><button type="button" class="btn" data-pwa="install"${ev("install_click")}>홈 화면에 추가</button>${PU ? `<button type="button" class="btn btn-ghost btn-bell" data-push="on" hidden${ev("push_on_click")}>${esc(PU.buttonLabel || "소식 알림 받기")}</button>` : ""}${D && D.status === "upcoming" && reminderIcs ? `<a class="btn btn-ghost" href="result-reminder.ics"${ev("calendar_click")}>${esc(A.reminder.label)}</a>` : ""}${D && D.status === "upcoming" && PUSH_ID ? `<button type="button" class="btn btn-ghost" data-pwa="push" hidden${ev("push_click")}>푸시 알림 받기</button>` : ""}</div>${PU ? `<p class="push-line" data-push="line" hidden>${esc(PU.text || "")}</p><p class="note" data-push="status" role="status"></p><p class="note" data-push="ios" hidden>${esc(PU.iosNote || "")}</p>` : ""}<p class="note" data-pwa="status" role="status"></p><p class="note guide" data-pwa="guide" hidden></p>${D && D.status === "upcoming" && gcalUrl ? `<p class="note">구글 캘린더를 쓰신다면 <a href="${esc(gcalUrl)}" target="_blank" rel="noopener"${ev("gcal_click")}>여기를 눌러 추가</a>하세요.</p>` : ""}${PUSH_ID && D && D.status === "upcoming" ? `<p class="note">${esc(A.pushNote)}</p>` : ""}${PU ? `<p class="note" data-push="note" hidden>${esc(PU.note || "")}</p>` : ""}</div>` : "";
 const drawHtml = D ? (() => {
   let h = `<p class="draw-prize">${esc(D.prize)}</p>`;
   if (D.status === "done") {
@@ -256,7 +260,6 @@ const drawHtml = D ? (() => {
   } else {
     h += `<dl class="info draw-facts">${D.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join("")}</dl>`;
   }
-  h += panelHtml;
   if (D.notice) h += `<p class="note">${esc(D.notice)}</p>`;
   return h;
 })() : "";
@@ -317,14 +320,15 @@ ${JSON.stringify(graph, null, 2)}
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
     <p class="toc-label">눌러서 바로 보기</p>
-    <div class="toc-grid">${D ? `<a href="#draw" class="toc-hot">${D.status === "done" ? "추첨 결과" : "추첨"}</a>` : ""}${Cp ? `<a href="#coupon">쿠폰</a>` : ""}<a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}${Lt ? `<a href="#letter">미래 선물</a>` : ""}<a href="#location">오시는 길</a></div>
+    <div class="toc-grid">${news ? `<a href="#news" class="toc-news">소식<i class="toc-dot" data-push="dot" hidden aria-label="새 소식"></i></a>` : ""}${D ? `<a href="#draw" class="toc-hot">${D.status === "done" ? "추첨 결과" : "추첨"}</a>` : ""}${Cp ? `<a href="#coupon">쿠폰</a>` : ""}<a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}${Lt ? `<a href="#letter">미래 선물</a>` : ""}<a href="#location">오시는 길</a></div>
     <a class="btn toc-call" href="tel:${tel}"${evAttr("call_click")}>전화하기 · 예약 문의</a>
   </div></nav>
+${panelHtml ? section("alerts", "Stay in touch", (D && D.status === "done" && A.titleDone) ? A.titleDone : A.title, "", panelHtml) : ""}
+${news ? section("news", "News", "매장 소식", S.news, news) : ""}
 ${D ? section("draw", "This month", D.title + (D.month ? " · " + D.month : ""), "", drawHtml) : ""}
 ${Cp ? section("coupon", Cp.eyebrow || "Coupon", Cp.title, "", couponHtml) : ""}
 ${section("highlights", "Why us", "이런 점이 좋아요", S.highlights, points)}
 ${c.secrets && c.secrets.length ? section("secrets", "Our craft", "맛의 비결", S.secrets, secretsHtml) : ""}
-${news ? section("news", "News", "매장 소식", S.news, news) : ""}
 ${section("menu", "Menu", "메뉴와 가격", S.menu, menuHtml())}
 ${c.space ? section("space", "Space", "매장 안내", S.space, spaceHtml) : ""}
 ${section("faq", "FAQ", "자주 묻는 질문", S.faq, faq)}
@@ -333,10 +337,12 @@ ${Lt ? section("letter", Lt.eyebrow || "Gift", Lt.title, "", letterHtml) : ""}
 ${section("location", "Location", "오시는 길", S.location, location)}
   <footer class="foot"><div class="wrap"><p>${esc(c.name)}</p>${GA_ID ? `<p>방문 통계를 위해 구글 애널리틱스를 사용합니다.</p>` : ""}<p>최종 업데이트 <time datetime="${esc(c.lastUpdated)}">${esc(c.lastUpdated.replace(/-/g, "."))}</time></p></div></footer>
 </main>
-<script>window.STORE_PWA=${JSON.stringify({ push: PUSH_ID ? { appId: PUSH_ID } : null })};</script>
+<script>window.STORE_PWA=${JSON.stringify({ push: PUSH_ID ? { appId: PUSH_ID } : null, fcm: FB ? { ver: FB_VER } : null })};</script>
 <script src="content.js"></script>
 <script src="reviews.js"></script>
 <script src="pwa.js"></script>
+<script src="view.js"></script>
+${PU ? `<script src="push.js"></script>` : ""}
 </body>
 </html>
 `;
@@ -413,6 +419,9 @@ fs.writeFileSync(path.join(dir, "manifest.webmanifest"), JSON.stringify({
 fs.writeFileSync(path.join(dir, "sw.js"),
   `/* 자동 생성 파일(build.js). 최신 내용을 항상 보여 주도록 캐시를 쓰지 않습니다. */\n` +
   (PUSH_ID ? `try { importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js"); } catch (e) {}\n` : "") +
+  (FB ? `/* 소식 알림(파이어베이스). 알림을 누르면 보낸 주소(매장 소식)가 열립니다. */\n` +
+    `importScripts("https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js", "https://www.gstatic.com/firebasejs/${FB_VER}/firebase-messaging-compat.js");\n` +
+    `firebase.initializeApp(${JSON.stringify(FB)});\nfirebase.messaging();\n` : "") +
   `self.addEventListener("install", () => self.skipWaiting());\nself.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));\n` +
   `self.addEventListener("fetch", (e) => { if (e.request.mode === "navigate") e.respondWith(fetch(e.request)); });\n`);
 if (reminderIcs) fs.writeFileSync(path.join(dir, "result-reminder.ics"), reminderIcs);
