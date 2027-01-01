@@ -313,12 +313,12 @@ ${JSON.stringify(graph, null, 2)}
       <h1>${esc(c.pageTitle)}</h1>
       <p class="hero-tag">${esc(c.tagline)}</p>
       <p class="hero-sum">${esc(c.summary)}</p>
-      <div class="acts"><a class="btn" href="tel:${tel}"${evAttr("call_click")}>전화하기</a><a class="btn btn-ghost" href="#menu"${evAttr("menu_button_click")}>메뉴 보기</a></div>
     </div>
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
     <p class="toc-label">눌러서 바로 보기</p>
     <div class="toc-grid">${D ? `<a href="#draw" class="toc-hot">${D.status === "done" ? "추첨 결과" : "추첨"}</a>` : ""}${Cp ? `<a href="#coupon">쿠폰</a>` : ""}<a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}${Lt ? `<a href="#letter">미래 선물</a>` : ""}<a href="#location">오시는 길</a></div>
+    <a class="btn toc-call" href="tel:${tel}"${evAttr("call_click")}>전화하기 · 예약 문의</a>
   </div></nav>
 ${D ? section("draw", "This month", D.title + (D.month ? " · " + D.month : ""), "", drawHtml) : ""}
 ${Cp ? section("coupon", Cp.eyebrow || "Coupon", Cp.title, "", couponHtml) : ""}
