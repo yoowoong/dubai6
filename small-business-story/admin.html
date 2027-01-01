@@ -91,7 +91,8 @@
 
   var DOCS = "https://firestore.googleapis.com/v1/projects/" + F.projectId + "/databases/(default)/documents";
   var FCM = "https://fcm.googleapis.com/v1/projects/" + F.projectId + "/messages:send";
-  var SCOPES = ["https://www.googleapis.com/auth/datastore", "https://www.googleapis.com/auth/firebase.messaging"];
+  // 소식·손님 수는 파이어베이스 로그인(구글 계정 확인)만으로 됩니다. 알림 보내기만 구글 권한 1개가 더 필요합니다.
+  var SCOPES = ["https://www.googleapis.com/auth/firebase.messaging"];
   var token = null, tokenAt = 0, tokens = [];
 
   function load(src) { return new Promise(function (a, b) { var s = document.createElement("script"); s.src = src; s.onload = a; s.onerror = b; document.head.appendChild(s); }); }
@@ -101,11 +102,21 @@
     .then(function () { firebase.initializeApp(F); return firebase.auth(); });
 
   function say(id, t) { $(id).textContent = t || ""; }
+  function bearer(url) {
+    if (url.indexOf(FCM) === 0) {
+      if (!token || Date.now() - tokenAt > 50 * 60 * 1000) return Promise.reject(new Error("login"));
+      return Promise.resolve(token);
+    }
+    var u = window.firebase && firebase.auth().currentUser;
+    if (!u) return Promise.reject(new Error("login"));
+    return u.getIdToken();
+  }
   function api(url, opt) {
     opt = opt || {};
-    if (!token || Date.now() - tokenAt > 50 * 60 * 1000) return Promise.reject(new Error("login"));
-    opt.headers = Object.assign({ Authorization: "Bearer " + token, "Content-Type": "application/json" }, opt.headers || {});
-    return fetch(url, opt).then(function (r) {
+    return bearer(url).then(function (b) {
+      opt.headers = Object.assign({ Authorization: "Bearer " + b, "Content-Type": "application/json" }, opt.headers || {});
+      return fetch(url, opt);
+    }).then(function (r) {
       if (r.status === 401) throw new Error("login");
       if (r.status === 403) return r.text().then(function (t) { var e = new Error("perm"); try { e.body = JSON.parse(t); } catch (x) {} e.code = 403; throw e; });
       return r.text().then(function (t) { var j = t ? JSON.parse(t) : {}; if (!r.ok) { var e = new Error((j.error && (j.error.status || j.error.message)) || r.status); e.body = j; e.code = r.status; throw e; } return j; });
@@ -113,7 +124,7 @@
   }
   function why(e) {
     if (e && e.message === "login") return "로그인이 만료되었습니다. 다시 로그인해 주세요.";
-    if (e && e.message === "perm") return "권한이 없다고 나옵니다. 로그아웃한 뒤 다시 로그인하고, 권한 묻는 화면에서 항목을 모두 체크해 주세요. (프로젝트 주인 계정이어야 합니다)";
+    if (e && e.message === "perm") return "권한이 없다고 나옵니다. 대표님 구글 계정(kwoopwng@gmail.com)으로 로그인했는지 확인해 주세요. 알림 보내기에서 이 문구가 나오면, 로그아웃 후 다시 로그인하면서 권한 항목을 체크해 주세요.";
     var d = e && e.body && e.body.error && e.body.error.message;
     return "문제가 생겼습니다: " + (e && e.message) + (d ? " / " + d : "");
   }
@@ -133,7 +144,7 @@
       fetch("https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(token)).then(function (r) { return r.json(); }).then(function (ti) {
         var sc = (ti && ti.scope) || "";
         var miss = SCOPES.filter(function (x) { return sc.indexOf(x) < 0; });
-        if (miss.length) say("err", "로그인할 때 권한 항목이 체크되지 않았습니다. 아래 로그아웃을 누르고 다시 로그인한 뒤, 권한을 묻는 화면에서 항목을 모두 체크하고 '계속'을 눌러 주세요.");
+        if (miss.length) say("err", "소식 올리기와 손님 수 보기는 됩니다. 다만 알림 보내기 권한이 체크되지 않아 알림은 못 보냅니다. 로그아웃 후 다시 로그인하면서 'Firebase 클라우드 메시지' 항목을 체크해 주세요.");
       }).catch(function () {});
       refresh();
     }).catch(function (e) { say("login-msg", "로그인하지 못했습니다. " + (e && e.message ? e.message : "")); });
