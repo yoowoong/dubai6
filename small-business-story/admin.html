@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>소식 보내기 · 의정부 장어 이야기 관리자</title>
+  <link rel="manifest" href="admin.webmanifest">
+  <meta name="theme-color" content="#12100e">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="소식 보내기">
   <link rel="stylesheet" href="style.css">
   <style>
     .adm .card { margin-top: 20px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
@@ -31,6 +36,16 @@
     <p class="eyebrow">Admin</p>
     <h2 style="margin-bottom:8px">소식 보내기</h2>
     <p class="note" style="margin-top:0">대표님만 쓰는 화면입니다. 파이어베이스 프로젝트 권한이 있는 구글 계정으로 로그인해야 소식을 올리고 보낼 수 있습니다.</p>
+
+    <div class="card" id="chrome-open" hidden>
+      <p>지금 다른 앱 안에서 열려 있어요. 크롬에서 열면 로그인이 기억되고 알림도 잘 와요.</p>
+      <div class="acts"><a class="btn" id="open-chrome" href="#">크롬에서 열기</a></div>
+    </div>
+    <div class="card" id="install-card" hidden>
+      <p>홈 화면에 '소식 보내기' 아이콘을 만들면 다음부터 크롬에서 바로 열려요.</p>
+      <div class="acts"><button type="button" class="btn btn-ghost" id="btn-install">홈 화면에 관리자 아이콘 만들기</button></div>
+      <p class="note" id="install-msg"></p>
+    </div>
 
     <div class="card" id="setup" hidden>
       <p>아직 파이어베이스 연결 전입니다. <b>content.js</b> 의 <b>push.firebase</b> 칸을 채우고 <b>node build.js</b> 를 실행하면 이 화면이 작동합니다.</p>
@@ -95,6 +110,26 @@
   var ICON = new URL("icons/icon-192.png", location.href).href;
   var dir = location.pathname.replace(/[^\/]*$/, "");
   var $ = function (id) { return document.getElementById(id); };
+  // 안드로이드: 다른 앱 안(웹뷰)에서 열렸으면 크롬으로 여는 단추, 크롬이면 관리자 아이콘 설치 단추
+  (function () {
+    var ua = navigator.userAgent || "";
+    var android = /Android/i.test(ua);
+    var inApp = /; wv\)|KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua);
+    var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    var here = "https://yoowoong.github.io" + location.pathname;
+    if (android && inApp) {
+      $("open-chrome").href = "intent://yoowoong.github.io" + location.pathname + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(here) + ";end";
+      $("chrome-open").hidden = false;
+    }
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register(dir + "sw.js", { scope: dir }).catch(function () {});
+    var deferred = null;
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; if (!standalone) $("install-card").hidden = false; });
+    if (!standalone && !inApp && android) $("install-card").hidden = false;
+    $("btn-install").onclick = function () {
+      if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; }); return; }
+      $("install-msg").textContent = "크롬 오른쪽 위 메뉴(⋮)에서 '홈 화면에 추가' 또는 '앱 설치'를 눌러 주세요.";
+    };
+  })();
   var ok = F.apiKey && F.projectId && F.messagingSenderId && F.appId;
   if (!ok) { $("setup").hidden = false; return; }
 
