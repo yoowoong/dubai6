@@ -62,7 +62,7 @@ html { scroll-behavior: smooth; }
 .story .toc a:active { transform: translateY(1px); box-shadow: none; }
 .story .toc a.toc-hot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .story .toc a.toc-hot::after { color: var(--accent-ink); }
-.story .toc .toc-call { display: flex; width: 100%; min-height: 52px; margin-top: 14px; border-radius: 10px; font-size: 16px; font-weight: 700; }
+.story .toc .toc-call { display: flex; width: 100%; min-height: 52px; margin-top: 14px; border: 2px solid var(--accent); border-radius: 10px; color: var(--accent); font-size: 16px; font-weight: 700; }
 @media (min-width: 560px) { .story .toc-grid { grid-template-columns: repeat(5, 1fr); } }
 
 /* 섹션: 배경색 띠로 구분 */
