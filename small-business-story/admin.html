@@ -99,7 +99,20 @@
   var g = "https://www.gstatic.com/firebasejs/" + VER + "/";
   var ready = load(g + "firebase-app-compat.js").then(function () { return load(g + "firebase-auth-compat.js"); })
     .then(function () { return load(g + "firebase-messaging-compat.js"); })
-    .then(function () { firebase.initializeApp(F); return firebase.auth(); });
+    .then(function () {
+      firebase.initializeApp(F);
+      // 이 화면을 보고 있을 때 온 알림도 휴대폰 위쪽 알림으로 띄움
+      try {
+        firebase.messaging().onMessage(function (msg) {
+          var n = (msg && msg.notification) || {};
+          say("send-msg", "알림이 도착했습니다: " + (n.title || ""));
+          navigator.serviceWorker.getRegistration(dir).then(function (reg) {
+            if (reg) reg.showNotification(n.title || "매장 소식", { body: n.body || "", icon: ICON, badge: ICON, tag: "palpal-news" });
+          }).catch(function () {});
+        });
+      } catch (e) {}
+      return firebase.auth();
+    });
 
   function say(id, t) { $(id).textContent = t || ""; }
   function bearer(url) {
