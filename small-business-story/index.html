@@ -22,7 +22,8 @@
   
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-VFFXHQCBRW"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-VFFXHQCBRW');
-  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-ev]');if(a){gtag('event',a.getAttribute('data-ev'));}});</script>
+  document.addEventListener('click',function(e){if(!e.target.closest)return;var t=e.target.closest('.toc a[href^="#"]');if(t){gtag('event','toc_'+t.getAttribute('href').slice(1));return;}var a=e.target.closest('[data-ev]');if(a){gtag('event',a.getAttribute('data-ev'));}});
+  document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('video').forEach(function(v){var s=0,h=0,d=0;v.addEventListener('play',function(){if(!s){s=1;gtag('event','video_start');}});v.addEventListener('timeupdate',function(){if(!h&&v.duration&&v.currentTime/v.duration>=0.5){h=1;gtag('event','video_half');}});v.addEventListener('ended',function(){if(!d){d=1;gtag('event','video_complete');}});});});</script>
   <link rel="alternate" type="text/plain" href="llms.txt" title="LLM summary">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -514,11 +515,12 @@
       <h1>의정부 장어 이야기</h1>
       <p class="hero-tag">큼지막한 장어를 눈앞에서 구워 드립니다</p>
       <p class="hero-sum">범골역에서 도보 약 5분, 경기도 의정부시 신흥로 184 1층에 있는 장어 전문점입니다.</p>
-      <div class="acts"><a class="btn" href="tel:01076278892" data-ev="call_click">전화하기</a><a class="btn btn-ghost" href="#menu">메뉴 보기</a></div>
     </div>
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
-    <a href="#draw">추첨</a><a href="#coupon">쿠폰</a><a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a><a href="#reviews">후기</a><a href="#letter">미래 선물</a><a href="#location">오시는 길</a>
+    <p class="toc-label">눌러서 바로 보기</p>
+    <div class="toc-grid"><a href="#draw" class="toc-hot">추첨 결과</a><a href="#coupon">쿠폰</a><a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a><a href="#reviews">후기</a><a href="#letter">미래 선물</a><a href="#location">오시는 길</a></div>
+    <a class="btn toc-call" href="tel:01076278892" data-ev="call_click">전화하기 · 예약 문의</a>
   </div></nav>
 
   <section class="sec" id="draw" aria-labelledby="draw-t">

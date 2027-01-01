@@ -267,7 +267,8 @@ const letterHtml = Lt ? `<p class="space-text">${esc(Lt.text)}</p><ul class="poi
 const gtag = GA_ID ? `
   <script async src="https://www.googletagmanager.com/gtag/js?id=${esc(GA_ID)}"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${esc(GA_ID)}');
-  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-ev]');if(a){gtag('event',a.getAttribute('data-ev'));}});</script>` : "";
+  document.addEventListener('click',function(e){if(!e.target.closest)return;var t=e.target.closest('.toc a[href^="#"]');if(t){gtag('event','toc_'+t.getAttribute('href').slice(1));return;}var a=e.target.closest('[data-ev]');if(a){gtag('event',a.getAttribute('data-ev'));}});
+  document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('video').forEach(function(v){var s=0,h=0,d=0;v.addEventListener('play',function(){if(!s){s=1;gtag('event','video_start');}});v.addEventListener('timeupdate',function(){if(!h&&v.duration&&v.currentTime/v.duration>=0.5){h=1;gtag('event','video_half');}});v.addEventListener('ended',function(){if(!d){d=1;gtag('event','video_complete');}});});});</script>` : "";
 const showReviews = (c.reviews && c.reviews.length) || (c.reviewForm && c.reviewForm.enabled) || (c.reviewLinks && c.reviewLinks.length);
 const title = `${c.pageTitle} | ${c.name}`;
 const ogImage = c.heroImage ? abs(c.heroImage) : "";
@@ -312,11 +313,12 @@ ${JSON.stringify(graph, null, 2)}
       <h1>${esc(c.pageTitle)}</h1>
       <p class="hero-tag">${esc(c.tagline)}</p>
       <p class="hero-sum">${esc(c.summary)}</p>
-      <div class="acts"><a class="btn" href="tel:${tel}"${evAttr("call_click")}>전화하기</a><a class="btn btn-ghost" href="#menu">메뉴 보기</a></div>
     </div>
   </header>
   <nav class="toc" aria-label="목차"><div class="wrap">
-    ${D ? `<a href="#draw">추첨</a>` : ""}${Cp ? `<a href="#coupon">쿠폰</a>` : ""}<a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}${Lt ? `<a href="#letter">미래 선물</a>` : ""}<a href="#location">오시는 길</a>
+    <p class="toc-label">눌러서 바로 보기</p>
+    <div class="toc-grid">${D ? `<a href="#draw" class="toc-hot">${D.status === "done" ? "추첨 결과" : "추첨"}</a>` : ""}${Cp ? `<a href="#coupon">쿠폰</a>` : ""}<a href="#highlights">특징</a><a href="#secrets">맛의 비결</a><a href="#menu">메뉴</a><a href="#faq">질문</a>${showReviews ? `<a href="#reviews">후기</a>` : ""}${Lt ? `<a href="#letter">미래 선물</a>` : ""}<a href="#location">오시는 길</a></div>
+    <a class="btn toc-call" href="tel:${tel}"${evAttr("call_click")}>전화하기 · 예약 문의</a>
   </div></nav>
 ${D ? section("draw", "This month", D.title + (D.month ? " · " + D.month : ""), "", drawHtml) : ""}
 ${Cp ? section("coupon", Cp.eyebrow || "Coupon", Cp.title, "", couponHtml) : ""}
