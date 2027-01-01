@@ -144,7 +144,7 @@ window.STORE_CONTENT = {
   // 소식 보내기: admin.html (대표님 구글 계정으로만 보낼 수 있음)
   push: {
     enabled: true,
-    firebase: { apiKey: "", authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: "" },
+    firebase: { apiKey: "AIzaSyCnxiggbmJR34zy043K8d52GrJbp7zo5aI", authDomain: "dubai6-173806.firebaseapp.com", projectId: "dubai6-173806", storageBucket: "dubai6-173806.firebasestorage.app", messagingSenderId: "1075823054270", appId: "1:1075823054270:web:37aaa3c838b6492e42bdef" }, // 파이어베이스 palpal-qr 프로젝트 (공개해도 되는 웹 설정값)
     vapidKey: "", // 비워 두면 파이어베이스 기본 키를 씁니다
     buttonLabel: "🔔 이벤트 소식 알림 받기",
     text: "이벤트 소식을 알림으로 빨리 받아요. 단추를 한 번 누르고 '허용'을 눌러 주세요.",
