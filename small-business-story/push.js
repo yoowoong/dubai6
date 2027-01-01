@@ -40,7 +40,7 @@
     if (!list || !window.fetch) return;
     fetch(base + ":runQuery?key=" + encodeURIComponent(F.apiKey), {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "news" }], orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }], limit: 5 } }),
+      body: JSON.stringify({ structuredQuery: { select: { fields: [{ fieldPath: "title" }, { fieldPath: "text" }, { fieldPath: "createdAt" }, { fieldPath: "imgN" }] }, from: [{ collectionId: "news" }], orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }], limit: 5 } }),
     }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
       var first = list.firstChild;
       (rows || []).forEach(function (row) {
@@ -57,6 +57,20 @@
         }
         var s = document.createElement("strong"); s.textContent = f.title.stringValue || ""; li.appendChild(s);
         if (f.text && f.text.stringValue) { var sp = document.createElement("span"); sp.textContent = f.text.stringValue; li.appendChild(sp); }
+        // 사진은 소식마다 따로 불러옴(목록은 가볍게)
+        if (f.imgN && +f.imgN.integerValue > 0) {
+          var box = document.createElement("div"); box.className = "news-photos"; li.appendChild(box);
+          fetch("https://firestore.googleapis.com/v1/" + row.document.name + "?mask.fieldPaths=images&key=" + encodeURIComponent(F.apiKey))
+            .then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+              var v = d.fields && d.fields.images && d.fields.images.arrayValue && d.fields.images.arrayValue.values || [];
+              v.slice(0, 3).forEach(function (x, i) {
+                var src = x.stringValue || "";
+                if (src.indexOf("data:image/jpeg;base64,") !== 0) return; // 관리자 화면에서 줄인 사진만
+                var im = document.createElement("img"); im.src = src; im.alt = (f.title.stringValue || "소식") + " 사진 " + (i + 1); im.loading = "lazy";
+                box.appendChild(im);
+              });
+            }).catch(function () {});
+        }
         list.insertBefore(li, first);
         if (d && +d > latest) latest = +d;
       });
